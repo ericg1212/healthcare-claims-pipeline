@@ -10,7 +10,7 @@ models:
           - not_null
           - unique
       - name: birth_year
-        description: "Year of birth — day-level precision stripped for de-identification"
+        description: "Year of birth (month and day are also carried in this model)"
         tests:
           - not_null
       - name: gender_source_value

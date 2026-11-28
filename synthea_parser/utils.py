@@ -5,8 +5,8 @@ Shared utilities for the FHIR parser.
 De-identification (de-id): the process of removing or obscuring fields that
 could identify a real patient — required under HIPAA (Health Insurance
 Portability and Accountability Act) for any real PHI (Protected Health
-Information). Synthea data is synthetic and PHI-free by design, but we
-implement the pattern here so the pipeline is production-ready by construction.
+Information). Synthea data is synthetic and PHI-free by design. hash_id below
+illustrates one step; it is not wired into the load.
 """
 
 from __future__ import annotations
@@ -51,9 +51,8 @@ def parse_date(value: Optional[str]):
 def hash_id(value: str) -> str:
     """
     One-way hash for de-identification of identifiers.
-    In production with real PHI: patient names, SSNs, exact DOBs would be
-    hashed here before touching any storage layer. With Synthea data this
-    is a no-op pattern, but the boundary is explicit.
+    Helper only: no parser or loader calls it today. With real PHI,
+    identifiers would need hashing before touching any storage layer.
     """
     return hashlib.sha256(value.encode()).hexdigest()[:16]
 

@@ -12,4 +12,4 @@ Do not open a public GitHub issue for security findings. You will receive a resp
 
 ## Notes
 
-This pipeline processes **synthetic data only** (Synthea FHIR R4). No real PHI is present in this repository. In a production deployment with real patient data, the de-identification boundary is enforced at the FHIR parser layer (`synthea_parser/utils.py`) before any data reaches storage.
+This pipeline processes **synthetic data only** (Synthea FHIR R4). No real PHI is present in this repository. The pipeline does not de-identify its input; real patient data would need a de-identification step before the load.
