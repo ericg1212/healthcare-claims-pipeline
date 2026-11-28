@@ -9,11 +9,10 @@
 ![Snowflake](https://img.shields.io/badge/Snowflake-29B5E8?style=flat-square&logo=snowflake&logoColor=white)
 ![dbt](https://img.shields.io/badge/dbt-1.10-FF694B?style=flat-square)
 ![Dagster](https://img.shields.io/badge/Dagster-1.13-4F4FE6?style=flat-square)
-![HIPAA](https://img.shields.io/badge/HIPAA-compliant%20pattern-lightgrey?style=flat-square)
 
 ![Claims](https://img.shields.io/badge/Claims-495K-0ea5e9?style=flat-square)
 ![Denial Rate](https://img.shields.io/badge/Denial%20Rate-51.9%25-ef4444?style=flat-square)
-![Recoverable](https://img.shields.io/badge/Recoverable-%241.2M%2B-22c55e?style=flat-square)
+![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-22c55e?style=flat-square)
 ![dbt Tests](https://img.shields.io/badge/dbt%20Tests-73-FF694B?style=flat-square)
 ![pytest](https://img.shields.io/badge/pytest-40-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
@@ -25,30 +24,32 @@ Denied classifies denials retrospectively. Trust but Verify adds AI governance. 
 
 | Pipeline | Focus | Status |
 |---|---|---|
-| **[Denied *(this project)*](https://github.com/ericg1212/healthcare-claims-pipeline)** | Retrospective denial classification — separate ~27.6K systematic denials with an upstream fix from 229K documentation failures requiring a different intervention | Complete |
+| **[Denied *(this project)*](https://github.com/ericg1212/healthcare-claims-pipeline)** | Retrospective denial classification — separate ~27.6K systematic denials with an upstream fix from 229K in the default CARC 16 bucket (no rule match) | Complete |
 | [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) | Clinical AI governance — LLM enrichment + rules engine cross-validation, every routing decision explainable | Complete |
 | [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) | Pre-submission denial prevention — deterministic NCCI gate with LLM tool-use on edge cases, every action cites its rule | Complete |
 
 ---
 
-**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a single upstream fix ($1.2M+ recoverable) and 229K documentation failures.** It runs on 495K synthetic FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
+**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K synthetic FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
 
 CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
 
 ---
 
-## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ Recoverable
+## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ in Systematic Denials
 
-CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 at 89.3% is a documentation quality problem that cuts across all claim types.
+CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 (89.3%) is the default bucket: every denial that matches neither rule.
+
+> **How codes are assigned:** Synthea generates no CARC codes. `seeds/denial_rules.csv` assigns 197 (telehealth consultation) and 96 (Medicaid pharmacy); every other denied claim defaults to 16. The split shows the classification logic, not observed payer reasons.
 
 | Queue | CARC | Denial Reason | Claim Count | Share of Denials |
 |-------|------|---------------|-------------|-----------------|
-| Telehealth prior-auth | 197 | Non-covered charge — renal dialysis / telehealth not under plan | 3,700 | 1.4% |
+| Telehealth prior-auth | 197 | Prior authorization / precertification absent | 3,700 | 1.4% |
 | Medicaid pharmacy formulary | 96 | Non-covered charge — drug not on Medicaid formulary | 23,900 | 9.3% |
-| Documentation gaps | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
+| Default (no rule match) | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
 | **Total denied** | | | **257,000** | **51.9% denial rate** |
 
-**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. CARC 16 at 89% signals a documentation and submission quality problem. The pipeline classifies every denial into one of these two work queues at the CARC level. At average reimbursement rates, the recoverable systematic denial pool represents **$1.2M+ in reclaimable revenue** — the portion with a defined upstream fix and a clear ROI case for intervention.
+**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this synthetic data, not realized revenue.
 
 > **On the 51.9% denial rate:** Real-world rates run 5–15%. The elevated figure reflects Synthea's broad payer simulation across Medicaid, commercial, and self-pay — a simulation artifact. The CARC attribution methodology applies identically at production volumes.
 
@@ -58,7 +59,7 @@ CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each w
 
 ```mermaid
 flowchart LR
-    A["Synthea HL7 FHIR R4\n2,000-patient population"] --> B["Python FHIR Parser\n6 resource types → OMOP CDM\nPydantic v2 · de-identification"]
+    A["Synthea HL7 FHIR R4\n2,000-patient population"] --> B["Python FHIR Parser\n6 resource types → OMOP CDM\nPydantic v2 validation"]
     B --> C[("Snowflake RAW\n7 tables · full reload each run")]
     C --> D["dbt STAGING\n7 views · OMOP mapping\ndenial flag derivation"]
     D --> E["dbt MART\nfct_denials · fct_rwe_cohort\ndim_patient · dim_date · dim_provider"]
@@ -76,7 +77,7 @@ flowchart LR
 | ExplanationOfBenefit | CLAIM_HEADER + CLAIM_LINE |
 | Coverage | PAYER_PLAN_PERIOD |
 
-Pydantic v2 validation and de-identification run at the FHIR parser boundary before any data reaches Snowflake.
+Pydantic v2 validation runs at the FHIR parser boundary before any data reaches Snowflake.
 
 ### Dagster Asset Graph
 
@@ -86,15 +87,15 @@ Pydantic v2 validation and de-identification run at the FHIR parser boundary bef
 
 ## Two Different Problems, Two Different Fixes
 
-257,000 denials aren't one problem. CARC 197 and 96 are systematic — same trigger, same code, deterministic upstream fix. CARC 16 at 89% is a documentation quality problem that requires a workflow audit, not a rework queue.
+257,000 denials aren't one problem. CARC 197 and 96 are systematic — same trigger, same code, deterministic upstream fix. CARC 16 at 89% is the default bucket, so it needs real remittance (835) reason codes before any root-cause call.
 
 | CARC | Type | Root Cause | Fix |
 |------|------|------------|-----|
-| 197 | Systematic | PA reference number absent on covered telehealth/renal dialysis claims | Enforce PA number as required field at claim submission |
+| 197 | Systematic | PA reference number absent on telehealth claims | Enforce PA number as required field at claim submission |
 | 96 | Systematic | Medicaid formulary conflict caught at adjudication instead of prescribing | Move formulary check upstream to point of prescribing |
-| 16 | Documentation | Catch-all — missing notes, wrong modifiers, credentialing mismatches | Submission quality audit to identify dominant subtype; workflow fix at encounter close |
+| 16 | Default | Catch-all for unmatched denials; typical causes include missing notes, wrong modifiers, credentialing mismatches | Submission quality audit to identify dominant subtype; workflow fix at encounter close |
 
-**CARC 16 root causes and mitigations:**
+**Typical CARC 16 causes to check against real remittance data (not observed in this dataset):**
 
 | Root Cause | Mitigation |
 |------------|------------|
@@ -142,8 +143,8 @@ A 45.2% gap on a 104-patient synthetic cohort is descriptive only: it shows the 
 
 | Layer | Technology | Role |
 |-------|-----------|------|
-| Data generation | Synthea 3.x (Java) | Synthetic HL7 FHIR R4 population (simulates EHR-originated payloads) — PHI-free by design |
-| Ingestion | Python 3.13 + Pydantic v2 | EHR-originated HL7 FHIR R4 parser, OMOP mapping, de-identification |
+| Data generation | Synthea 3.x (Java) | Synthetic HL7 FHIR R4 population (synthetic patients) — no real PHI |
+| Ingestion | Python 3.13 + Pydantic v2 | HL7 FHIR R4 parser, OMOP mapping, field selection |
 | Storage | Snowflake | RAW, STAGING, MART schemas; TRANSFORMER role |
 | Transformation | dbt 1.10 + dbt-snowflake | 12 models, 2 seeds, 73 tests |
 | Orchestration | Dagster 1.13 | Multi-asset pipeline, full dependency graph |
@@ -185,7 +186,7 @@ pytest covers `extract_uuid`, `parse_datetime`, `hash_id`, `get_coding`, `is_ins
 
 ```
 healthcare-claims-pipeline/
-├── synthea_parser/      # FHIR → OMOP parser (6 resource types) · de-identification
+├── synthea_parser/      # FHIR → OMOP parser (6 resource types)
 ├── scripts/             # Snowflake bulk load, fixtures, connection factory
 ├── dbt_project/         # 7 staging views + 5 mart tables · 2 externalized seeds
 ├── dagster_pipelines/   # raw_claims_load multi_asset + dbt assets, one pipeline job
@@ -218,9 +219,9 @@ make test       # pytest + dbt compile
 
 ---
 
-## HIPAA Note
+## Data Privacy Note
 
-This pipeline uses **Synthea synthetic data** — 100% generated, zero real PHI. The de-identification boundary is enforced at the FHIR parser layer (`synthea_parser/utils.py::hash_id`) before any data reaches storage. In a production deployment with real patient data, this is where the BAA starts: identifiers are hashed at ingestion, day-level birth precision is stripped to year, and all downstream storage operates on de-identified OMOP fields. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
+This pipeline uses **Synthea synthetic data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
 
 ---
 

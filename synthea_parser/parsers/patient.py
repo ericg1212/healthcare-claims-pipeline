@@ -2,9 +2,9 @@
 """
 Parser for FHIR R4 Patient resources → OMOP PERSON table.
 
-De-identification boundary: exact birth dates are reduced to birth_year only.
-In production with real PHI (Protected Health Information), name, SSN, and
-other direct identifiers would be hashed or dropped here before any storage.
+Names, SSNs and street addresses are not extracted (state only). This parser
+does not de-identify: the patient ID and birth year, month and day are kept.
+Real PHI (Protected Health Information) would need that step before storage.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ def parse_patient(resource: dict) -> Person:
     """Parse a FHIR Patient resource into an OMOP Person record."""
     person_id = resource.get("id", "")
 
-    # Birth date — de-identified to year only at this boundary
+    # Birth date — split into year, month and day (all three are loaded to RAW)
     birth_str = resource.get("birthDate", "")
     birth_year, birth_month, birth_day = None, None, None
     if birth_str:

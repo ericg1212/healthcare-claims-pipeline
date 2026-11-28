@@ -55,7 +55,7 @@ models:
           - not_null
           - unique
       - name: birth_year
-        description: "Year of birth from stg_person — day-level precision stripped for de-identification"
+        description: "Year of birth from stg_person (month and day are not selected here)"
         tests:
           - not_null
       - name: age_group
