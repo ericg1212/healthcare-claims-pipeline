@@ -3,7 +3,7 @@
 
 Synthea FHIR R4 → OMOP CDM → Snowflake → dbt → Dagster. Two outputs from one infrastructure:
 
-- **RCM** — `fct_denials`: CARC-level attribution across 257K denied claims, separating systematic denials (single upstream fix) from documentation failures
+- **RCM** — `fct_denials`: CARC-level attribution across 257K denied claims, separating two systematic seed rules (defined upstream fix) from the default CARC 16 bucket
 - **RWE** — `fct_rwe_cohort`: T2D+CKD metformin utilization cohort, defined entirely by seed rows
 
 **Structure:** 7 staging views (OMOP mapping, denial-flag derivation) → 5 mart tables · 2 externalized seeds (`denial_rules`, `condition_codes`) · 73 tests.
