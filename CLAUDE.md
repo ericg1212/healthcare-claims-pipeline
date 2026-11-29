@@ -1,10 +1,10 @@
 # healthcare-claims-pipeline (P2)
 
 ## Project
-RCM + RWE pipeline. Synthea FHIR R4 → Python parser → S3 → Snowflake RAW → dbt → Dagster.
+RCM + RWE pipeline. Synthea FHIR R4 → Python parser → Snowflake RAW (batched INSERTs, no S3) → dbt → Dagster.
 
 ## Key Numbers
-- 257K denied / 495K total claims | 51.9% denial rate | $1.2M+ recoverable
+- 257K denied / 495K total claims | 51.9% denial rate | $1.2M+ systematic denied amount
 - 104 T2D+CKD patients | 54.8% metformin utilization
 - 40 pytest + 73 dbt tests | CI green
 
@@ -12,7 +12,7 @@ RCM + RWE pipeline. Synthea FHIR R4 → Python parser → S3 → Snowflake RAW �
 | Layer | Tool |
 |---|---|
 | Data gen | Synthea `-p 2000` (FHIR R4, Massachusetts) |
-| Parser | `synthea_parser/` → S3 → Snowflake RAW (7 tables) |
+| Parser | `synthea_parser/` + `scripts/load_to_snowflake.py` → Snowflake RAW (7 tables, 5K-row batched INSERTs; no S3) |
 | Transform | dbt — 7 staging views + 5 mart tables (no intermediate layer) |
 | Orchestration | Dagster |
 | Warehouse | Snowflake xmtxels-dic71728 — **TRIAL EXPIRED Jun 9 2026, add billing** |

@@ -1,5 +1,8 @@
 # Project 2 Spec — Healthcare Claims Intelligence Pipeline
 
+> **Status (2026-11-28):** pre-build planning spec, kept for history. Not all of it was built: the pipeline does not
+> de-identify and has no append-only audit log; the HIPAA pattern below is design intent.
+
 **Status:** Pre-build  
 **Target completion:** Apr 27, 2026  
 Demonstrates end-to-end healthcare data engineering — FHIR ingestion, OMOP CDM mapping, claims analytics, dual-pitch output (RCM + RWE)
