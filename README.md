@@ -16,6 +16,16 @@
 ![dbt Tests](https://img.shields.io/badge/dbt%20Tests-73-FF694B?style=flat-square)
 ![pytest](https://img.shields.io/badge/pytest-40-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
 
+### 60-second review
+
+| | |
+|:--|:--|
+| **Problem** | Denials get reworked one at a time, with no view of which share a fixable cause. |
+| **Result** | 495K claims, 51.9% denied: ~27.6K systematic denials ($1.2M+ denied amount, defined upstream fix) separated from 229K in the default CARC 16 bucket. CMS-modeled data. |
+| **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
+| **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
+
+
 **By [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [dbt Docs](https://ericg1212.github.io/healthcare-claims-pipeline/) &nbsp;·&nbsp; [Trust but Verify →](https://github.com/ericg1212/ai-healthcare-pipeline)
 
 ---
@@ -230,3 +240,7 @@ This pipeline uses **Synthea synthetic data** — 100% generated, zero real PHI.
 **Eric Grynspan** — Data Engineer · Financial Services & Healthcare
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Eric%20Grynspan-0A66C2?style=flat-square)](https://www.linkedin.com/in/ericgrynspan/)
+
+---
+
+**More from Eric Grynspan** · Healthcare: [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) · Finance: [Sharpe Premium](https://github.com/ericg1212/sharpe-premium-pipeline) · [ericg1212.github.io](https://ericg1212.github.io/)
