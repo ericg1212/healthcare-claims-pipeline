@@ -75,8 +75,6 @@ Pydantic v2 validation runs at the FHIR parser boundary before any data reaches 
 
 ## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ in Systematic Denials
 
-![Results](docs/denied_results.png)
-
 CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 (89.3%) is the default bucket: every denial that matches neither rule.
 
 > **How codes are assigned:** Synthea generates no CARC codes. `seeds/denial_rules.csv` assigns 197 (telehealth consultation) and 96 (Medicaid pharmacy); every other denied claim defaults to 16. The split shows the classification logic, not observed payer reasons.
@@ -145,6 +143,12 @@ A 45.2% gap on a 104-patient synthetic cohort is descriptive only: it shows the 
 | **Dagster over Airflow** | Software-defined assets describe data lineage, not just execution order — asset-level re-runs, native lineage graph |
 | **No intermediate dbt layer** | Staging views share no business logic — an intermediate layer adds materialization cost with no clarity gain |
 | **RxNorm IDs for metformin** | `LIKE '%metformin%'` false-positives on combination therapies; concept IDs are exact and reproducible |
+
+---
+
+## Results at a Glance
+
+![Results at a glance](docs/denied_results.png)
 
 ---
 
