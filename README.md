@@ -25,17 +25,11 @@
 | **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
 | **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
-**By [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [dbt Docs](https://ericg1212.github.io/healthcare-claims-pipeline/) &nbsp;·&nbsp; [Trust but Verify →](https://github.com/ericg1212/ai-healthcare-pipeline)
+**By [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [ericg1212.github.io](https://ericg1212.github.io/)
 
 ---
 
 Denied classifies denials retrospectively. Trust but Verify adds AI governance. Cleared prevents the denial before it happens.
-
-| Pipeline | Focus | Status |
-|---|---|---|
-| **[Denied *(this project)*](https://github.com/ericg1212/healthcare-claims-pipeline)** | Retrospective denial classification — separate ~27.6K systematic denials with an upstream fix from 229K in the default CARC 16 bucket (no rule match) | Complete |
-| [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) | Clinical AI governance — LLM enrichment + rules engine cross-validation, every routing decision explainable | Complete |
-| [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) | Pre-submission denial prevention — deterministic NCCI gate with LLM tool-use on edge cases, every action cites its rule | Complete |
 
 ---
 
@@ -240,7 +234,7 @@ This pipeline uses **Synthea synthetic data** — 100% generated, zero real PHI.
 
 ## Author
 
-**Eric Grynspan** — Data Engineer · Financial Services & Healthcare
+**Eric Grynspan** — Data Engineer · Healthcare & Fintech
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Eric%20Grynspan-0A66C2?style=flat-square)](https://www.linkedin.com/in/ericgrynspan/)
 
