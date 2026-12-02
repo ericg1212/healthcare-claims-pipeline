@@ -25,9 +25,6 @@
 | **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
 | **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
-![Results](docs/denied_results.png)
-
-
 **By [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [dbt Docs](https://ericg1212.github.io/healthcare-claims-pipeline/) &nbsp;·&nbsp; [Trust but Verify →](https://github.com/ericg1212/ai-healthcare-pipeline)
 
 ---
@@ -45,25 +42,6 @@ Denied classifies denials retrospectively. Trust but Verify adds AI governance. 
 **Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K synthetic FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
 
 CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
-
----
-
-## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ in Systematic Denials
-
-CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 (89.3%) is the default bucket: every denial that matches neither rule.
-
-> **How codes are assigned:** Synthea generates no CARC codes. `seeds/denial_rules.csv` assigns 197 (telehealth consultation) and 96 (Medicaid pharmacy); every other denied claim defaults to 16. The split shows the classification logic, not observed payer reasons.
-
-| Queue | CARC | Denial Reason | Claim Count | Share of Denials |
-|-------|------|---------------|-------------|-----------------|
-| Telehealth prior-auth | 197 | Prior authorization / precertification absent | 3,700 | 1.4% |
-| Medicaid pharmacy formulary | 96 | Non-covered charge — drug not on Medicaid formulary | 23,900 | 9.3% |
-| Default (no rule match) | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
-| **Total denied** | | | **257,000** | **51.9% denial rate** |
-
-**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this synthetic data, not realized revenue.
-
-> **On the 51.9% denial rate:** Real-world rates run 5–15%. The elevated figure reflects Synthea's broad payer simulation across Medicaid, commercial, and self-pay — a simulation artifact. The CARC attribution methodology applies identically at production volumes.
 
 ---
 
@@ -93,6 +71,26 @@ Pydantic v2 validation runs at the FHIR parser boundary before any data reaches 
 
 ### Dagster Asset Graph
 
+---
+
+## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ in Systematic Denials
+
+![Results](docs/denied_results.png)
+
+CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 (89.3%) is the default bucket: every denial that matches neither rule.
+
+> **How codes are assigned:** Synthea generates no CARC codes. `seeds/denial_rules.csv` assigns 197 (telehealth consultation) and 96 (Medicaid pharmacy); every other denied claim defaults to 16. The split shows the classification logic, not observed payer reasons.
+
+| Queue | CARC | Denial Reason | Claim Count | Share of Denials |
+|-------|------|---------------|-------------|-----------------|
+| Telehealth prior-auth | 197 | Prior authorization / precertification absent | 3,700 | 1.4% |
+| Medicaid pharmacy formulary | 96 | Non-covered charge — drug not on Medicaid formulary | 23,900 | 9.3% |
+| Default (no rule match) | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
+| **Total denied** | | | **257,000** | **51.9% denial rate** |
+
+**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this synthetic data, not realized revenue.
+
+> **On the 51.9% denial rate:** Real-world rates run 5–15%. The elevated figure reflects Synthea's broad payer simulation across Medicaid, commercial, and self-pay — a simulation artifact. The CARC attribution methodology applies identically at production volumes.
 
 ---
 
