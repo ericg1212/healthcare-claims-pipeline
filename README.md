@@ -25,6 +25,8 @@
 | **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
 | **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
+![Results](docs/denied_results.png)
+
 
 **By [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [dbt Docs](https://ericg1212.github.io/healthcare-claims-pipeline/) &nbsp;·&nbsp; [Trust but Verify →](https://github.com/ericg1212/ai-healthcare-pipeline)
 
@@ -91,7 +93,6 @@ Pydantic v2 validation runs at the FHIR parser boundary before any data reaches 
 
 ### Dagster Asset Graph
 
-![Dagster Asset Graph](docs/dagster_asset_graph.png)
 
 ---
 
