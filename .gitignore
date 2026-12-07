@@ -46,3 +46,6 @@ Thumbs.db
 # Large binaries — stored in C:\Tools\, not repo
 *.jar
 tools/
+
+# Local assistant notes
+CLAUDE.md
