@@ -33,7 +33,7 @@ Denied classifies denials retrospectively. Trust but Verify adds AI governance. 
 
 ---
 
-**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K synthetic FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
+**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
 
 CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
 
@@ -80,7 +80,7 @@ CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each w
 | Default (no rule match) | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
 | **Total denied** | | | **257,000** | **51.9% denial rate** |
 
-**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this synthetic data, not realized revenue.
+**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this test data, not realized revenue.
 
 > **On the 51.9% denial rate:** Real-world rates run 5–15%. The elevated figure reflects Synthea's broad payer simulation across Medicaid, commercial, and self-pay — a simulation artifact. The CARC attribution methodology applies identically at production volumes.
 
@@ -120,7 +120,7 @@ The same OMOP layer answers a second question without rebuilding the pipeline: a
 | On metformin | 57 (54.8%) |
 | Not on metformin | 47 (45.2%) |
 
-A 45.2% gap on a 104-patient synthetic cohort is descriptive only: it shows the query works, not a clinical prevalence. It is a meaningful signal, not a concluded finding — the starting point for stratification by CKD stage, eGFR band, payer, and age. Adding a new cohort requires one row in `seeds/condition_codes.csv`, no SQL changes.
+A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the query works, not a clinical prevalence. It is a meaningful signal, not a concluded finding — the starting point for stratification by CKD stage, eGFR band, payer, and age. Adding a new cohort requires one row in `seeds/condition_codes.csv`, no SQL changes.
 
 ---
 
@@ -150,7 +150,7 @@ A 45.2% gap on a 104-patient synthetic cohort is descriptive only: it shows the 
 
 | Layer | Technology | Role |
 |-------|-----------|------|
-| Data generation | Synthea 3.x (Java) | Synthetic HL7 FHIR R4 population (synthetic patients) — no real PHI |
+| Data generation | Synthea 3.x (Java) | Generated HL7 FHIR R4 test population — no real PHI |
 | Ingestion | Python 3.13 + Pydantic v2 | HL7 FHIR R4 parser, OMOP mapping, field selection |
 | Storage | Snowflake | RAW, STAGING, MART schemas; TRANSFORMER role |
 | Transformation | dbt 1.10 + dbt-snowflake | 12 models, 2 seeds, 73 tests |
@@ -228,7 +228,7 @@ make test       # pytest + dbt compile
 
 ## Data Privacy Note
 
-This pipeline uses **Synthea synthetic data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
+This pipeline uses **Synthea test data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
 
 ---
 
