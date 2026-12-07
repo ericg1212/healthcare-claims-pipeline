@@ -5,7 +5,7 @@ Shared utilities for the FHIR parser.
 De-identification (de-id): the process of removing or obscuring fields that
 could identify a real patient — required under HIPAA (Health Insurance
 Portability and Accountability Act) for any real PHI (Protected Health
-Information). Synthea data is synthetic and PHI-free by design. hash_id below
+Information). Synthea data is generated and PHI-free by design. hash_id below
 illustrates one step; it is not wired into the load.
 """
 

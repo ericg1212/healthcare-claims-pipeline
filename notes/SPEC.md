@@ -15,7 +15,7 @@ Demonstrates end-to-end healthcare data engineering — FHIR ingestion, OMOP CDM
 Claims data in healthcare is messy, multi-source, and compliance-sensitive. Most organizations can tell you their denial rate; few can tell you *why* denials are happening systematically and which are fixable at submission. On the RWE side, the same underlying claims + clinical data can answer questions about real-world drug utilization that controlled trials can't.
 
 ### The Build
-A production-grade claims intelligence pipeline that ingests synthetic FHIR R4 data from Synthea, maps it to OMOP CDM, loads it into Snowflake, transforms it through dbt, and orchestrates everything with Dagster — with full observability from day one.
+A production-grade claims intelligence pipeline that ingests FHIR R4 test data from Synthea, maps it to OMOP CDM, loads it into Snowflake, transforms it through dbt, and orchestrates everything with Dagster — with full observability from day one.
 
 ### Dual-Pitch Framing
 | Audience | Finding | Angle |
@@ -26,7 +26,7 @@ A production-grade claims intelligence pipeline that ingests synthetic FHIR R4 d
 Both findings are derived from Synthea output — numbers are authentic, not pre-specified.
 
 ### The HIPAA Frame
-Implements HIPAA technical safeguard patterns: de-identification boundary at ingestion, role-based access controls in Snowflake, append-only audit log. Synthetic data (Synthea) used so the pipeline can be demonstrated publicly without PHI constraints. Frame: "In production with real PHI, this boundary is where the BAA starts."
+Implements HIPAA technical safeguard patterns: de-identification boundary at ingestion, role-based access controls in Snowflake, append-only audit log. Test data (Synthea) used so the pipeline can be demonstrated publicly without PHI constraints. Frame: "In production with real PHI, this boundary is where the BAA starts."
 
 ---
 
@@ -78,7 +78,7 @@ README findings (two headline numbers)
 
 **Population:** ~2,000 patients  
 **Condition focus:** Type 2 Diabetes (T2D) + Chronic Kidney Disease (CKD) — high claim volume, realistic payer adjudication failures, dense procedure codes  
-**Payer mix:** Configure 2–3 synthetic payers with different adjudication rules to generate meaningful denial rate variance  
+**Payer mix:** Configure 2–3 test payers with different adjudication rules to generate meaningful denial rate variance  
 **Output format:** FHIR R4 JSON (Synthea default)  
 **PHI:** None — Synthea is PHI-free by design
 
@@ -154,7 +154,7 @@ synthea_parser/
 └── utils.py         # concept_id lookup, date normalization, de-id helpers
 ```
 
-**De-identification boundary:** Strip or hash patient identifiers (name, SSN, exact DOB → birth_year only) at parser output before Snowflake load — even though Synthea data is synthetic, implement the pattern for interview credibility.
+**De-identification boundary:** Strip or hash patient identifiers (name, SSN, exact DOB → birth_year only) at parser output before Snowflake load — even though Synthea data contains no real patients, implement the pattern.
 
 ---
 
@@ -175,7 +175,7 @@ ALTER WAREHOUSE healthcare_wh SET AUTO_SUSPEND = 60;
 ```
 AUTO_SUSPEND = 60 means the warehouse (Snowflake's compute engine — the thing that costs credits) automatically shuts off after 60 seconds of inactivity. Without this, it idles and burns credits continuously. A warehouse left running overnight can consume the entire $400 trial credit balance. Set this before running anything else.
 
-### Access Controls (HIPAA pattern, implemented on synthetic data)
+### Access Controls (HIPAA pattern, implemented on test data)
 ```sql
 -- Roles
 ROLE raw_loader     -- parser service account: INSERT only on RAW
@@ -422,7 +422,7 @@ Synthea | Python | OMOP CDM | Snowflake | dbt | Dagster | GitHub Actions
 
 ## HIPAA Pattern
 Implements HIPAA technical safeguard patterns — de-identification boundary at ingestion,
-role-based access, append-only audit log. Synthea synthetic data allows public demo
+role-based access, append-only audit log. Synthea test data allows public demo
 without PHI constraints.
 
 ## Pipeline Walkthrough

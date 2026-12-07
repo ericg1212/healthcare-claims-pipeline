@@ -12,4 +12,4 @@ Do not open a public GitHub issue for security findings. You will receive a resp
 
 ## Notes
 
-This pipeline processes **synthetic data only** (Synthea FHIR R4). No real PHI is present in this repository. The pipeline does not de-identify its input; real patient data would need a de-identification step before the load.
+This pipeline processes **generated test data only** (Synthea FHIR R4). No real PHI is present in this repository. The pipeline does not de-identify its input; real patient data would need a de-identification step before the load.
