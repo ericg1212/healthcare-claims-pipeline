@@ -29,6 +29,8 @@ CMS-0057-F mandates that payers respond to prior authorization requests within 7
 
 ## Architecture
 
+<details><summary>Detailed architecture (diagram)</summary>
+
 ```mermaid
 %%{init: {"theme":"base","flowchart":{"curve":"basis","nodeSpacing":18,"rankSpacing":24,"padding":6,"diagramPadding":4},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
 flowchart TB
@@ -48,6 +50,8 @@ flowchart TB
     class E out
     class F orch
 ```
+
+</details>
 
 ![Denied pipeline flow: ingest, warehouse, transform, root cause](docs/pipeline_flow.png)
 
