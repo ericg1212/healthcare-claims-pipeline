@@ -49,6 +49,8 @@ flowchart TB
     class F orch
 ```
 
+![Denied pipeline flow: ingest, warehouse, transform, root cause](docs/pipeline_flow.png)
+
 ### FHIR Resource Mapping
 
 | FHIR Resource | OMOP CDM Target |
