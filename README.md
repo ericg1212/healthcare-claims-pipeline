@@ -15,18 +15,6 @@
 
 ![Results at a glance](docs/denied_results.png)
 
----
-
-**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) stops denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) finds which past denials are fixable · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
-
----
-
-**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
-
-CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
-
----
-
 ## Architecture
 
 ```mermaid
@@ -49,7 +37,12 @@ flowchart LR
     class F orch
 ```
 
-![Denied pipeline flow: ingest, warehouse, transform, root cause](docs/pipeline_flow.png)
+### How it works
+
+**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
+
+CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
+
 
 ### FHIR Resource Mapping
 
@@ -228,6 +221,8 @@ make test       # pytest + dbt compile
 This pipeline uses **Synthea test data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
 
 ---
+
+**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) stops denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) finds which past denials are fixable · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
 
 ## Author
 
