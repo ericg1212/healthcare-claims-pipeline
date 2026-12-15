@@ -30,12 +30,23 @@ CMS-0057-F mandates that payers respond to prior authorization requests within 7
 ## Architecture
 
 ```mermaid
-flowchart LR
-    A["Synthea HL7 FHIR R4\n2,000-patient population"] --> B["Python FHIR Parser\n6 resource types → OMOP CDM\nPydantic v2 validation"]
-    B --> C[("Snowflake RAW\n7 tables · full reload each run")]
-    C --> D["dbt STAGING\n7 views · OMOP mapping\ndenial flag derivation"]
-    D --> E["dbt MART\nfct_denials · fct_rwe_cohort\ndim_patient · dim_date · dim_provider"]
-    E --> F["Dagster\nhealthcare_pipeline job\nfull asset dependency graph"]
+%%{init: {"theme":"base","flowchart":{"curve":"basis","nodeSpacing":30,"rankSpacing":46,"padding":12},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"14px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
+flowchart TB
+    classDef src fill:#16263D,stroke:#56B4E9,stroke-width:2px,color:#E8EEF6
+    classDef proc fill:#16263D,stroke:#009E73,stroke-width:2px,color:#E8EEF6
+    classDef ai fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
+    classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
+    classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
+    A["Synthea FHIR R4<br/>2,000 patients"] --> B["Python parser<br/>OMOP CDM · Pydantic"]
+    B --> C[("Snowflake RAW<br/>7 tables")]
+    C --> D["dbt staging<br/>denial flags"]
+    D --> E[("dbt marts<br/>fct_denials · fct_rwe_cohort")]
+    F["Dagster"] -.->|orchestrates| B & D & E
+
+    class A src
+    class B,C,D proc
+    class E out
+    class F orch
 ```
 
 ### FHIR Resource Mapping
