@@ -7,7 +7,7 @@
 | | |
 |:--|:--|
 | **Problem** | Denials get reworked one at a time, with no view of which share a fixable cause. |
-| **Result** | 495K claims, 51.9% denied: ~27.6K systematic denials ($1.2M+ denied amount, defined upstream fix) separated from 229K in the default CARC 16 bucket. CMS-modeled data. |
+| **Result** | 495K claims, 51.9% denied: ~27.6K systematic denials ($1.2M+ denied amount) isolated into two work queues, each closed by one upstream fix. CMS-modeled data. |
 | **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
 | **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
