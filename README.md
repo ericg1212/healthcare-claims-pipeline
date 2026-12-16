@@ -1,6 +1,6 @@
 # Denied: Healthcare Claims Intelligence Pipeline
 
-[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-FF694B?style=flat-square)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-22c55e?style=flat-square) ![tests](https://img.shields.io/badge/tests-113-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-3B4656?style=flat-square) ![FHIR](https://img.shields.io/badge/FHIR-R4-3B4656?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-3B4656?style=flat-square) ![dbt](https://img.shields.io/badge/dbt-12%20models-3B4656?style=flat-square) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-3B4656?style=flat-square)
+[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-D55E00?style=flat-square&logo=dbt&logoColor=white)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-009E73?style=flat-square) ![tests](https://img.shields.io/badge/tests-113-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-E69F00?style=flat-square&logo=python&logoColor=white) ![FHIR](https://img.shields.io/badge/FHIR-R4-D55E00?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-56B4E9?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-12%20models-D55E00?style=flat-square&logo=dbt&logoColor=white) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-CC79A7?style=flat-square)
 
 ### At a glance
 
@@ -135,8 +135,6 @@ A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the qu
 ---
 
 ## Stack
-
-[![Release](https://img.shields.io/github/v/release/ericg1212/healthcare-claims-pipeline?style=flat-square)](https://github.com/ericg1212/healthcare-claims-pipeline/releases) ![HL7 FHIR](https://img.shields.io/badge/HL7%20FHIR-R4-E8670A?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white) ![Snowflake](https://img.shields.io/badge/Snowflake-29B5E8?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-1.10-FF694B?style=flat-square) ![Dagster](https://img.shields.io/badge/Dagster-1.13-4F4FE6?style=flat-square)
 
 | Layer | Technology | Role |
 |-------|-----------|------|
