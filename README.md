@@ -15,6 +15,8 @@
 
 ![Results at a glance](docs/denied_results.png)
 
+![495K claims down to 27.6K systematic denials](docs/denied_funnel.png)
+
 ## Architecture
 
 ```mermaid
