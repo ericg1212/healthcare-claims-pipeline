@@ -57,8 +57,9 @@ jobs:
           python-version: "3.13"
       - name: Install dbt
         run: pip install dbt-core==1.10.20 dbt-duckdb==1.10.1
-      - name: dbt compile (DuckDB)
+      - name: dbt build and test (DuckDB)
         run: |
+          python scripts/create_dev_fixtures.py
           cd dbt_project
           dbt deps
-          dbt compile --profiles-dir profiles
+          dbt build --profiles-dir profiles --target dev
