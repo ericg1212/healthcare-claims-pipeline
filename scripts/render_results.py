@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
 LABELS = {
-    "other": "Other", "administrative": "Administrative", "service_excluded": "Service excluded",
+    "other": "Other (no category given)", "administrative": "Administrative", "service_excluded": "Service excluded",
     "referral_required": "Referral required", "member_not_covered": "Member not covered",
     "medical_necessity": "Medical necessity", "benefit_limit_reached": "Benefit limit reached",
     "investigational": "Investigational or cosmetic",
@@ -62,6 +62,7 @@ def main():
     reasons = con.execute(
         "select replace(denial_reason, '_behavioral', ''), sum(reported_count) "
         "from mart.fct_denial_reasons group by 1 order by 2").fetchall()
+    reasons.sort(key=lambda row: row[0] != "other")  # drawn in reverse, so the catch-all lands last
     total = sum(count for _, count in reasons)
     claims, rate = f"{received / 1e6:.0f}M", f"{denied / received:.1%}"
     source = "Source: CMS Transparency in Coverage, plan year 2027 file, individual medical plans, in-network"
@@ -85,9 +86,9 @@ def main():
     for i, (reason, count) in enumerate(reversed(reasons)):
         y, share = 125 + i * 42, count / total
         color = BLUE if reason in process else AMBER if reason == "medical_necessity" else "#5B6F8C"
-        ax.text(290, y + 14, LABELS[reason], color=TEXT, fontsize=13, ha="right", va="center")
-        ax.barh(y + 14, share * 1750, left=305, height=26, color=color)
-        ax.text(315 + share * 1750, y + 14, f"{share:.1%}", color=TEXT, fontsize=13, va="center")
+        ax.text(310, y + 14, LABELS[reason], color=TEXT, fontsize=13, ha="right", va="center")
+        ax.barh(y + 14, share * 1750, left=325, height=26, color=color)
+        ax.text(335 + share * 1750, y + 14, f"{share:.1%}", color=TEXT, fontsize=13, va="center")
     ax.text(44, 480, source + ". Claims can carry several reasons.", color=MUTED, fontsize=10.5)
     save(fig, "denied_funnel.png")
 
