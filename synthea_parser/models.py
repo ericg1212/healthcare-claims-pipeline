@@ -132,6 +132,9 @@ class ClaimLine(BaseModel):
     service_place_code: Optional[str] = None
     service_start_datetime: Optional[datetime] = None
     service_end_datetime: Optional[datetime] = None
+    # None means the line carries no price in the source, which is not the same as $0
+    submitted_amount: Optional[float] = None
+    payment_amount: Optional[float] = None
     loaded_at: datetime = Field(default_factory=datetime.utcnow)
 
 

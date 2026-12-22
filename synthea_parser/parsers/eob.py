@@ -122,6 +122,19 @@ def _extract_submitted_amount(resource: dict) -> float:
     return 0.0
 
 
+def _line_amount(item: dict, variable: str) -> Optional[float]:
+    """
+    Read one amount from EOB.item[].adjudication[]. Synthea codes each category
+    as a CMS Blue Button variable URL ending in the variable name.
+    """
+    for adjudication in item.get("adjudication", []):
+        for coding in adjudication.get("category", {}).get("coding", []):
+            if str(coding.get("code", "")).rsplit("/", 1)[-1] == variable:
+                value = adjudication.get("amount", {}).get("value")
+                return None if value is None else round(float(value), 2)
+    return None
+
+
 def _parse_claim_lines(
     resource: dict,
     claim_id: str,
@@ -168,6 +181,8 @@ def _parse_claim_lines(
                 service_place_code=place_code or None,
                 service_start_datetime=service_start,
                 service_end_datetime=service_end,
+                submitted_amount=_line_amount(item, "line_sbmtd_chrg_amt"),
+                payment_amount=_line_amount(item, "line_prvdr_pmt_amt"),
             )
         )
 

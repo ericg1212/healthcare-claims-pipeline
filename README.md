@@ -1,6 +1,6 @@
 # Denied: Healthcare Claims Intelligence Pipeline
 
-[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-D55E00?style=flat-square&logo=dbt&logoColor=white)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-009E73?style=flat-square) ![tests](https://img.shields.io/badge/tests-113-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-E69F00?style=flat-square&logo=python&logoColor=white) ![FHIR](https://img.shields.io/badge/FHIR-R4-D55E00?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-56B4E9?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-12%20models-D55E00?style=flat-square&logo=dbt&logoColor=white) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-CC79A7?style=flat-square)
+[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-D55E00?style=flat-square&logo=dbt&logoColor=white)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-009E73?style=flat-square) ![tests](https://img.shields.io/badge/tests-116-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-E69F00?style=flat-square&logo=python&logoColor=white) ![FHIR](https://img.shields.io/badge/FHIR-R4-D55E00?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-56B4E9?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-12%20models-D55E00?style=flat-square&logo=dbt&logoColor=white) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-CC79A7?style=flat-square)
 
 ### At a glance
 
@@ -9,7 +9,7 @@
 | **Problem** | Denials get reworked one at a time, with no view of which share a fixable cause. |
 | **Result** | 495K claims, 51.9% denied: ~27.6K systematic denials ($1.2M+ denied amount) isolated into two work queues, each closed by one upstream fix. CMS-modeled data. |
 | **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
-| **Verify** | 73 dbt + 40 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
+| **Verify** | 73 dbt + 43 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
 **By [Eric B. Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [ericg1212.github.io](https://ericg1212.github.io/)
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ### How it works
 
-**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 40 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
+**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 43 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
 
 CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
 
@@ -171,7 +171,7 @@ Seven OMOP CDM staging views clean and type-coerce the RAW tables. The denial fl
 
 ```bash
 make test
-# pytest: 40 tests — parser utilities, edge cases, denial flag derivation
+# pytest: 43 tests — parser utilities, edge cases, denial flag derivation
 # dbt compile: validates all 12 models + 2 seeds resolve without errors
 ```
 
@@ -187,7 +187,7 @@ healthcare-claims-pipeline/
 ├── scripts/             # Snowflake bulk load, fixtures, connection factory
 ├── dbt_project/         # 7 staging views + 5 mart tables · 2 externalized seeds
 ├── dagster_pipelines/   # raw_claims_load multi_asset + dbt assets, one pipeline job
-├── tests/               # 40 pytest tests — parser utils, edge cases
+├── tests/               # 43 pytest tests — parser utils, edge cases
 └── Makefile             # generate, load-snowflake, dbt-snowflake, dagster, test
 ```
 
@@ -202,7 +202,7 @@ cp .env.example .env             # SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_
 pip install -r requirements.txt
 make generate                    # 2,000-patient FHIR population
 make load-snowflake              # schema + fixture load (first time only)
-python scripts/load_to_snowflake.py --fhir-dir data/synthea_output
+python scripts/load_to_snowflake.py --fhir-dir data/synthea_output/fhir
 make dbt-snowflake               # run transformations
 make dagster                     # localhost:3000 → healthcare_pipeline → Launch run
 ```
