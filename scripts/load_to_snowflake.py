@@ -88,9 +88,35 @@ def main():
     logger.info("Found %d bundle files in %s", total, fhir_dir)
 
     conn = get_connection()
+    # One transaction for the whole reload: readers keep the previous load until COMMIT
+    conn.autocommit(False)
     cur = conn.cursor()
+    try:
+        reload_raw(cur, files)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        logger.error("Load failed and was rolled back; RAW still holds the previous load")
+        raise
+
+    logger.info("Done. Loaded %d bundles. Row counts:", total)
+    raw_tables = [
+        "RAW_PERSON", "RAW_VISIT_OCCURRENCE", "RAW_CONDITION_OCCURRENCE",
+        "RAW_DRUG_EXPOSURE", "RAW_CLAIM_HEADER", "RAW_CLAIM_LINE",
+        "RAW_PAYER_PLAN_PERIOD",
+    ]
+    for table in raw_tables:
+        count = cur.execute(f"SELECT COUNT(*) FROM RAW.{table}").fetchone()[0]
+        logger.info("  %-30s %d rows", table, count)
+
+    cur.close()
+    conn.close()
+
+
+def reload_raw(cur, files):
+    """Replace the contents of the RAW tables. The caller owns the transaction."""
+    total = len(files)
     truncate_raw(cur)
-    conn.commit()
 
     buf = make_buffer()
 
@@ -151,8 +177,8 @@ def main():
                 line.procedure_source_value,  # stored as procedure_code in raw table
                 line.procedure_display,
                 None,                         # quantity — not in ClaimLine model
-                0.0,                          # submitted_amount — not in ClaimLine model
-                0.0))                         # payment_amount — not in ClaimLine model
+                line.submitted_amount,
+                line.payment_amount))
 
         for pp in bundle.payer_periods:
             buf["payer_periods"].append((
@@ -162,24 +188,9 @@ def main():
 
         if i % BATCH_SIZE == 0:
             flush(cur, buf)
-            conn.commit()
             logger.info("Flushed batch %d/%d (%.0f%%)", i, total, i / total * 100)
 
     flush(cur, buf)
-    conn.commit()
-
-    logger.info("Done. Loaded %d bundles. Row counts:", total)
-    raw_tables = [
-        "RAW_PERSON", "RAW_VISIT_OCCURRENCE", "RAW_CONDITION_OCCURRENCE",
-        "RAW_DRUG_EXPOSURE", "RAW_CLAIM_HEADER", "RAW_CLAIM_LINE",
-        "RAW_PAYER_PLAN_PERIOD",
-    ]
-    for table in raw_tables:
-        count = cur.execute(f"SELECT COUNT(*) FROM RAW.{table}").fetchone()[0]
-        logger.info("  %-30s %d rows", table, count)
-
-    cur.close()
-    conn.close()
 
 
 if __name__ == "__main__":

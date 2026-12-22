@@ -26,12 +26,7 @@ generate-test:
 .PHONY: parse
 parse:
 	@echo "Parsing FHIR JSON → Snowflake RAW..."
-	python -m synthea_parser.loader --env snowflake
-
-.PHONY: parse-dev
-parse-dev:
-	@echo "Parsing FHIR JSON → DuckDB (dev)..."
-	python -m synthea_parser.loader --env duckdb
+	python scripts/load_to_snowflake.py --fhir-dir $(DATA_DIR)/fhir
 
 # ── dbt ──────────────────────────────────────────────────────────
 .PHONY: dbt-dev
@@ -65,7 +60,7 @@ dagster:
 
 # ── Full pipeline ────────────────────────────────────────────────
 .PHONY: run
-run: generate parse-dev dbt-dev
+run: dbt-dev
 	@echo "Full pipeline run complete (DuckDB dev mode)."
 
 .PHONY: load-snowflake

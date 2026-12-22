@@ -1,0 +1,77 @@
+# Copyright (c) 2026 Eric Grynspan. All rights reserved.
+import sys
+
+import pytest
+
+from scripts import load_to_snowflake as loader
+from synthea_parser.parsers.eob import parse_eob
+
+BLUE_BUTTON = "https://bluebutton.cms.gov/resources/variables/"
+
+
+def _adjudication(variable, value):
+    return {"category": {"coding": [{"code": BLUE_BUTTON + variable}]}, "amount": {"value": value}}
+
+
+def test_claim_line_amounts_and_unpriced_lines():
+    eob = {"id": "c1", "item": [
+        {"sequence": 1, "adjudication": [
+            _adjudication("line_sbmtd_chrg_amt", 63.64),
+            _adjudication("line_prvdr_pmt_amt", 50.912),
+        ]},
+        {"sequence": 2},
+    ]}
+    priced, unpriced = parse_eob(eob)[1]
+    assert (priced.submitted_amount, priced.payment_amount) == (63.64, 50.91)
+    assert (unpriced.submitted_amount, unpriced.payment_amount) == (None, None)
+
+
+class FakeConnection:
+    def __init__(self):
+        self.calls = []
+
+    def autocommit(self, mode):
+        self.calls.append(f"autocommit={mode}")
+
+    def cursor(self):
+        return self
+
+    def execute(self, sql):
+        return self
+
+    def fetchone(self):
+        return [0]
+
+    def commit(self):
+        self.calls.append("commit")
+
+    def rollback(self):
+        self.calls.append("rollback")
+
+    def close(self):
+        pass
+
+
+def _fake_load(monkeypatch, tmp_path, process_bundle):
+    (tmp_path / "bundle.json").write_text("{}")
+    conn = FakeConnection()
+    monkeypatch.setattr(loader, "get_connection", lambda: conn)
+    monkeypatch.setattr(loader, "process_bundle", process_bundle)
+    monkeypatch.setattr(sys, "argv", ["load", "--fhir-dir", str(tmp_path)])
+    return conn
+
+
+def test_reload_commits_once(monkeypatch, tmp_path):
+    conn = _fake_load(monkeypatch, tmp_path, lambda path: None)
+    loader.main()
+    assert conn.calls == ["autocommit=False", "commit"]
+
+
+def test_failed_reload_rolls_back(monkeypatch, tmp_path):
+    def boom(path):
+        raise ValueError("bad bundle")
+
+    conn = _fake_load(monkeypatch, tmp_path, boom)
+    with pytest.raises(ValueError):
+        loader.main()
+    assert conn.calls == ["autocommit=False", "rollback"]

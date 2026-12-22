@@ -21,7 +21,7 @@ RAW_TABLES = [
 
 
 class FhirLoadConfig(Config):
-    fhir_dir: str = str(_REPO_ROOT / "data" / "synthea_output")
+    fhir_dir: str = str(_REPO_ROOT / "data" / "synthea_output" / "fhir")
 
 
 @multi_asset(

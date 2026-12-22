@@ -10,7 +10,12 @@ select
     quantity,
     submitted_amount,
     payment_amount,
-    round(submitted_amount - payment_amount, 2) as denied_amount,
+    -- only unpaid lines carry a denied amount; unpriced lines stay null
+    case
+        when submitted_amount is null then null
+        when payment_amount = 0 then submitted_amount
+        else 0
+    end                                           as denied_amount,
     case
         when payment_amount = 0 and submitted_amount > 0 then true
         else false

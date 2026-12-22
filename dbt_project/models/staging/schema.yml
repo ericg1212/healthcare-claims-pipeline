@@ -72,13 +72,17 @@ models:
       - name: procedure_code
         description: "CPT/HCPCS procedure code from EOB.item[].productOrService"
       - name: submitted_amount
-        description: "Amount billed to payer for this line item"
+        description: "Amount billed for this line; null when the source line has no price"
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "payment_amount is not null"
       - name: payment_amount
-        description: "Amount paid by payer — 0 on denied lines"
+        description: "Amount paid by the payer; null when the source line has no price"
         tests:
-          - not_null
+          - not_null:
+              config:
+                where: "submitted_amount is not null"
       - name: denied_amount
         description: "Difference between submitted and payment amount — 0 on paid lines"
         tests:
