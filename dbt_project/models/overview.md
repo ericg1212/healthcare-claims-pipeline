@@ -1,14 +1,16 @@
 {% docs __overview__ %}
 # Healthcare Claims Intelligence Pipeline
 
-Synthea FHIR R4 → OMOP CDM → Snowflake → dbt → Dagster. Two outputs from one infrastructure:
+CMS denial data and FHIR R4 claims → dbt → Dagster. Three outputs from one project:
 
-- **RCM** — `fct_denials`: CARC-level attribution across 257K denied claims, separating two systematic seed rules (defined upstream fix) from the default CARC 16 bucket
+- **Denials** — `fct_issuer_denials`, `fct_denial_reasons`: what 135 marketplace insurers reported to CMS, 534M in-network claims at a 15.7% denial rate
+
+- **RCM** — `fct_denials`: rule-based CARC attribution on FHIR claims; rules live in a seed, ready for a real 835 feed
 - **RWE** — `fct_rwe_cohort`: T2D+CKD metformin utilization cohort, defined entirely by seed rows
 
-**Structure:** 7 staging views (OMOP mapping, denial-flag derivation) → 5 mart tables · 2 externalized seeds (`denial_rules`, `condition_codes`) · 73 tests.
+**Structure:** 8 staging views → 7 mart tables · 3 seeds (`cms_plan_denials`, `denial_rules`, `condition_codes`) · 89 tests.
 
-Start with `fct_denials` and `fct_rwe_cohort` in the mart layer — the lineage graph shows how every mart column traces back to a FHIR resource.
+Start with `fct_issuer_denials` in the mart layer — the lineage graph traces every column back to its source.
 
 [Repository](https://github.com/ericg1212/healthcare-claims-pipeline) · by [Eric Grynspan](https://www.linkedin.com/in/ericgrynspan/)
 {% enddocs %}

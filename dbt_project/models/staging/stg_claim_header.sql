@@ -15,6 +15,11 @@ select
       when payer_name != 'NO_INSURANCE'
        and payment_amount = 0
        and submitted_amount > 0
+       -- a $0 payment is a denial only when the source priced the claim
+       and claim_id in (
+           select claim_id from {{ source('raw', 'raw_claim_line') }}
+           where submitted_amount > 0
+       )
       then true
       else false
   end                                      as is_denied,

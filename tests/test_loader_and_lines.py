@@ -13,7 +13,7 @@ def _adjudication(variable, value):
     return {"category": {"coding": [{"code": BLUE_BUTTON + variable}]}, "amount": {"value": value}}
 
 
-def test_claim_line_amounts_and_unpriced_lines():
+def test_claim_line_amounts_come_from_the_source():
     eob = {"id": "c1", "item": [
         {"sequence": 1, "adjudication": [
             _adjudication("line_sbmtd_chrg_amt", 63.64),
@@ -21,9 +21,24 @@ def test_claim_line_amounts_and_unpriced_lines():
         ]},
         {"sequence": 2},
     ]}
-    priced, unpriced = parse_eob(eob)[1]
+    priced, no_price = parse_eob(eob)[1]
     assert (priced.submitted_amount, priced.payment_amount) == (63.64, 50.91)
-    assert (unpriced.submitted_amount, unpriced.payment_amount) == (None, None)
+    assert (no_price.submitted_amount, no_price.payment_amount) == (None, None)
+
+
+@pytest.mark.parametrize("adjudication,denied", [
+    ([_adjudication("line_sbmtd_chrg_amt", 63.64)], True),
+    ([_adjudication("line_sbmtd_chrg_amt", 0.0)], False),
+    ([], False),
+])
+def test_zero_payment_is_a_denial_only_when_priced(adjudication, denied):
+    eob = {
+        "id": "c1",
+        "insurer": {"display": "Medicaid"},
+        "total": [{"category": {"coding": [{"code": "submitted"}]}, "amount": {"value": 63.64}}],
+        "item": [{"sequence": 1, "adjudication": adjudication}],
+    }
+    assert parse_eob(eob)[0].denial_flag is denied
 
 
 class FakeConnection:

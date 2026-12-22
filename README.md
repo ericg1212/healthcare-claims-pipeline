@@ -1,21 +1,21 @@
 # Denied: Healthcare Claims Intelligence Pipeline
 
-[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-D55E00?style=flat-square&logo=dbt&logoColor=white)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Systematic denied](https://img.shields.io/badge/Systematic%20denied-%241.2M%2B-009E73?style=flat-square) ![tests](https://img.shields.io/badge/tests-116-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-E69F00?style=flat-square&logo=python&logoColor=white) ![FHIR](https://img.shields.io/badge/FHIR-R4-D55E00?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-56B4E9?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-12%20models-D55E00?style=flat-square&logo=dbt&logoColor=white) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-CC79A7?style=flat-square)
+[![CI](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/ci.yml) [![CodeQL](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml/badge.svg)](https://github.com/ericg1212/healthcare-claims-pipeline/actions/workflows/codeql.yml) [![dbt Docs](https://img.shields.io/badge/dbt%20Docs-live-D55E00?style=flat-square&logo=dbt&logoColor=white)](https://ericg1212.github.io/healthcare-claims-pipeline/) ![Source](https://img.shields.io/badge/source-CMS%20public%20data-009E73?style=flat-square) ![tests](https://img.shields.io/badge/tests-138-0072B2?style=flat-square) ![Python](https://img.shields.io/badge/Python-3.13-E69F00?style=flat-square&logo=python&logoColor=white) ![FHIR](https://img.shields.io/badge/FHIR-R4-D55E00?style=flat-square) ![Snowflake](https://img.shields.io/badge/Snowflake-warehouse-56B4E9?style=flat-square&logo=snowflake&logoColor=white) ![dbt](https://img.shields.io/badge/dbt-15%20models-D55E00?style=flat-square&logo=dbt&logoColor=white) ![Dagster](https://img.shields.io/badge/Dagster-orchestration-CC79A7?style=flat-square)
 
 ### At a glance
 
 | | |
 |:--|:--|
-| **Problem** | Denials get reworked one at a time, with no view of which share a fixable cause. |
-| **Result** | 495K claims, 51.9% denied: ~27.6K systematic denials ($1.2M+ denied amount) isolated into two work queues, each closed by one upstream fix. CMS-modeled data. |
-| **Stack** | HL7 FHIR R4 · Python · Snowflake · dbt (12 models) · Dagster |
-| **Verify** | 73 dbt + 43 pytest tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
+| **Problem** | CMS publishes every marketplace insurer's denial counts, but repeats insurer totals on each plan row. Sum the file as published and you get 54 billion claims. |
+| **Result** | At the correct grain: **534M in-network claims, 83.9M denied (15.7%)**, across 135 insurers in 29 states. Administrative, referral and eligibility reasons make up 37% of reported denial reasons; medical necessity is 6.5%. |
+| **Stack** | Python · dbt (15 models) · Snowflake · DuckDB · Dagster · HL7 FHIR R4 |
+| **Verify** | 89 dbt + 49 pytest tests · published totals pinned by dbt tests · CI + CodeQL green · `make dbt-dev && make test` (local DuckDB, no Snowflake needed) |
 
 **By [Eric B. Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [ericg1212.github.io](https://ericg1212.github.io/)
 
 ![Results at a glance](docs/denied_results.png)
 
-![495K claims down to 27.6K systematic denials](docs/denied_funnel.png)
+![Reported denial reasons](docs/denied_funnel.png)
 
 ## Architecture
 
@@ -27,13 +27,14 @@ flowchart LR
     classDef ai fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
     classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    A["Synthea FHIR R4<br/>2,000 patients"] --> B["Python parser<br/>OMOP CDM · Pydantic"]
+    G["CMS public use file<br/>pinned by SHA-256"] --> D
+    A["Synthea FHIR R4"] --> B["Python parser<br/>OMOP CDM · Pydantic"]
     B --> C[("Snowflake RAW<br/>7 tables")]
-    C --> D["dbt staging<br/>denial flags"]
-    D --> E[("dbt marts<br/>fct_denials · fct_rwe_cohort")]
+    C --> D["dbt staging"]
+    D --> E[("dbt marts<br/>fct_issuer_denials · fct_denials")]
     F["Dagster"] -.->|orchestrates| B & D & E
 
-    class A src
+    class A,G src
     class B,C,D proc
     class E out
     class F orch
@@ -41,10 +42,11 @@ flowchart LR
 
 ### How it works
 
-**Denied sorts 257K denied claims into the two queues that need different fixes: ~27.6K systematic denials with a defined upstream fix ($1.2M+ in denied amount) and 229K in the default CARC 16 bucket.** It runs on 495K Synthea FHIR R4 claims through Snowflake, dbt, and Dagster, with correctness held by 73 dbt tests and 43 pytest tests in CI. The same claims also feed a real-world-evidence cohort of 104 patients. The full pipeline also runs on a laptop against local DuckDB — no cloud account, no credits.
+**Denied turns CMS's [Transparency in Coverage file](https://www.cms.gov/marketplace/resources/data/public-use-files) into denial rates and reasons you can check.** `scripts/extract_cms_denials.py` downloads the plan year 2027 file, verifies its SHA-256 and writes a 3,717-plan seed. dbt types it, collapses it to one row per insurer, and tests every published number.
 
-CMS-0057-F mandates that payers respond to prior authorization requests within 72 hours for urgent cases and 7 days for standard — creating immediate downstream pressure on providers to submit complete, well-documented claims or face accelerating denial rates. CARC 197 (prior-auth gaps) is exactly the category this regulation targets.
+A second path runs patient-level claims: a FHIR R4 parser maps generated Synthea records to OMOP, and a rules seed assigns denial codes. It is built so a real remittance (835) feed can replace the seed with the mart SQL unchanged.
 
+Both run on a laptop against DuckDB, with no cloud account.
 
 ### FHIR Resource Mapping
 
@@ -59,64 +61,45 @@ CMS-0057-F mandates that payers respond to prior authorization requests within 7
 
 Pydantic v2 validation runs at the FHIR parser boundary before any data reaches Snowflake.
 
-### Dagster Asset Graph
-
 ---
 
-## Findings: 495,412 Claims, 51.9% Denial Rate, $1.2M+ in Systematic Denials
+## Findings: What 135 Insurers Reported to CMS
 
-CARC 197 and 96 are systematic denials — prior-auth and formulary gaps, each with a single upstream fix. CARC 16 (89.3%) is the default bucket: every denial that matches neither rule.
+| Measure | Value |
+|---|---|
+| In-network claims received | 533,960,787 |
+| In-network claims denied | 83,907,852 |
+| **Denial rate** | **15.7%** |
+| Middle half of insurers | 12.2% to 20.9% |
+| Internal appeals overturned | 26.8% (64,636 of 241,328, across 117 insurers) |
 
-> **How codes are assigned:** Synthea generates no CARC codes. `seeds/denial_rules.csv` assigns 197 (telehealth consultation) and 96 (Medicaid pharmacy); every other denied claim defaults to 16. The split shows the classification logic, not observed payer reasons.
+### Grain is the whole problem
 
-| Queue | CARC | Denial Reason | Claim Count | Share of Denials |
-|-------|------|---------------|-------------|-----------------|
-| Telehealth prior-auth | 197 | Prior authorization / precertification absent | 3,700 | 1.4% |
-| Medicaid pharmacy formulary | 96 | Non-covered charge — drug not on Medicaid formulary | 23,900 | 9.3% |
-| Default (no rule match) | 16 | Claim lacks information to adjudicate | 229,400 | 89.3% |
-| **Total denied** | | | **257,000** | **51.9% denial rate** |
+The file has one row per plan, but an insurer's totals repeat on every plan it sells. An insurer with 100 plans is counted 100 times.
 
-**Insight:** CARC 197 and 96 together represent ~27,600 systematic denials — claims where the denial pattern is deterministic and the fix is upstream of submission, not in the claim itself. The pipeline classifies every denial into one of these two work queues at the CARC level. The systematic claims carry **$1.2M+ in denied amount** (`sum(denied_amount)` in `fct_denials` where `denial_type = 'systematic'`; denied amount = submitted minus paid). That is an upper bound on what an upstream fix could recover in this test data, not realized revenue.
+| Method | Claims | Denial rate |
+|---|---|---|
+| Sum the file as published | 54.4 billion | 19.4% |
+| **One row per insurer** | **534 million** | **15.7%** |
 
-> **On the 51.9% denial rate:** Real-world rates run 5–15%. The elevated figure reflects Synthea's broad payer simulation across Medicaid, commercial, and self-pay — a simulation artifact. The CARC attribution methodology applies identically at production volumes.
+`fct_issuer_denials` uses `select distinct`, not `max()`. If CMS ever publishes two totals for one insurer, the `unique` test fails; `max()` would silently pick one.
 
----
+### Reported reasons
 
-## Two Different Problems, Two Different Fixes
+| Reason | Reported | Share of reasons |
+|---|---|---|
+| Other | 30,421,762 | 35.1% |
+| Administrative | 15,675,997 | 18.1% |
+| Service excluded | 13,325,954 | 15.4% |
+| Referral required | 9,392,638 | 10.8% |
+| Member not covered | 7,061,384 | 8.1% |
+| Medical necessity, including behavioral health | 5,666,556 | 6.5% |
+| Benefit limit reached | 5,035,141 | 5.8% |
+| Investigational, experimental or cosmetic | 81,983 | 0.1% |
 
-257,000 denials aren't one problem. CARC 197 and 96 are systematic — same trigger, same code, deterministic upstream fix. CARC 16 at 89% is the default bucket, so it needs real remittance (835) reason codes before any root-cause call.
+**Insight:** referral and eligibility can be checked before a claim is sent, and together they are 18.9% of reported reasons, about three times medical necessity.
 
-| CARC | Type | Root Cause | Fix |
-|------|------|------------|-----|
-| 197 | Systematic | PA reference number absent on telehealth claims | Enforce PA number as required field at claim submission |
-| 96 | Systematic | Medicaid formulary conflict caught at adjudication instead of prescribing | Move formulary check upstream to point of prescribing |
-| 16 | Default | Catch-all for unmatched denials; typical causes include missing notes, wrong modifiers, credentialing mismatches | Submission quality audit to identify dominant subtype; workflow fix at encounter close |
-
-**Typical CARC 16 causes to check against real remittance data (not observed in this dataset):**
-
-| Root Cause | Mitigation |
-|------------|------------|
-| Missing PA reference on authorized claims | PA number required field at claim creation |
-| Missing medical necessity documentation | Enforce note completion at encounter close before billing |
-| Incorrect CPT modifiers (e.g., -95 absent on telehealth) | Automated modifier scrub at claim creation |
-| Missing referring provider NPI / referral docs | Referral ID required in visit record, linked to scheduling |
-| Rendering provider credentialing mismatch | Real-time payer roster check; 90/60/30-day re-credentialing alerts |
-
----
-
-## RWE: Same Data, Second Question
-
-The same OMOP layer answers a second question without rebuilding the pipeline: are the right patients getting the right drugs? ADA guidelines name metformin first-line for T2D, but CKD complicates dosing at eGFR thresholds — a clinically significant gap where underprescription is common.
-
-**T2D + CKD Metformin Utilization (104-patient cohort)**
-
-| Metric | Value |
-|--------|-------|
-| Cohort size (T2D + CKD) | 104 patients |
-| On metformin | 57 (54.8%) |
-| Not on metformin | 47 (45.2%) |
-
-A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the query works, not a clinical prevalence. It is a meaningful signal, not a concluded finding — the starting point for stratification by CKD stage, eGFR band, payer, and age. Adding a new cohort requires one row in `seeds/condition_codes.csv`, no SQL changes.
+**Scope:** individual-market medical plans on HealthCare.gov exchanges, self-reported by insurers. Reasons are reported per plan and a claim can carry several, so shares are of reasons, not claims. One insurer reports a 96% denial rate; without it the overall rate is 15.6%.
 
 ---
 
@@ -124,6 +107,9 @@ A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the qu
 
 | Decision | Why |
 |---|---|
+| **SHA-256 pin on the CMS file** | A silent republish stops the build instead of moving a published number; the trade-off is a manual update each year |
+| **Markers become null, not zero** | CMS writes `**` for small cells and `N/A` for new insurers; zero would understate denials |
+| **CMS file as a dbt seed** | 460 KB and yearly, so version control beats a load job; a daily feed would go to RAW |
 | **OMOP CDM** | FDA/NIH/OHDSI standard — the RWE methodology reproduces against any OMOP dataset, not just this pipeline |
 | **Seed-based CARC attribution** | Synthea emits FHIR, not X12 835 remittances — attribution rules live in a seed CSV; a real 835 feed replaces the seed, mart SQL unchanged |
 | **Externalized condition codes** | A new RWE cohort is a seed row, not a model rewrite — clinical knowledge stays out of SQL |
@@ -140,12 +126,13 @@ A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the qu
 
 | Layer | Technology | Role |
 |-------|-----------|------|
-| Data generation | Synthea 3.x (Java) | Generated HL7 FHIR R4 test population — no real PHI |
+| Denial data | CMS Transparency in Coverage, plan year 2027 | Insurer and plan denial counts |
+| Claims data | Synthea 3.x (Java) | Generated HL7 FHIR R4 test population — no real PHI |
 | Ingestion | Python 3.13 + Pydantic v2 | HL7 FHIR R4 parser, OMOP mapping, field selection |
 | Storage | Snowflake | RAW, STAGING, MART schemas; TRANSFORMER role |
-| Transformation | dbt 1.10 + dbt-snowflake | 12 models, 2 seeds, 73 tests |
+| Transformation | dbt 1.10 + dbt-snowflake | 15 models, 3 seeds, 89 tests |
 | Orchestration | Dagster 1.13 | Multi-asset pipeline, full dependency graph |
-| CI | GitHub Actions (SHA-pinned) | lint (flake8 + bandit + pip-audit), pytest, dbt compile |
+| CI | GitHub Actions (SHA-pinned) | lint (flake8 + bandit + pip-audit), pytest, dbt build |
 | Dev adapter | dbt-duckdb | Zero-cost local dev and CI — no Snowflake credits in CI |
 | Security | TRANSFORMER role, SECURITY.md, Dependabot, secret scanning | Least-privilege, supply chain and credential protection |
 
@@ -155,15 +142,15 @@ A 45.2% gap on a 104-patient Synthea cohort is descriptive only: it shows the qu
 
 ### Staging layer (views — always fresh, zero storage)
 
-Seven OMOP CDM staging views clean and type-coerce the RAW tables. The denial flag is derived at this layer: a claim is denied when `is_insured = true AND submitted_amount > 0 AND payment_amount = 0`. `NO_INSURANCE` (Synthea self-pay) is explicitly excluded — a zero payment on an uninsured claim is patient responsibility, not a payer denial.
+`stg_cms_plan_denials` types the CMS file. Seven OMOP CDM staging views clean and type-coerce the RAW tables. The denial flag is derived at this layer: a claim is denied when `is_insured = true AND submitted_amount > 0 AND payment_amount = 0` and at least one line carries a price. Synthea writes pharmacy claims with no line price, so a $0 payment there says nothing about the payer's decision. `NO_INSURANCE` (Synthea self-pay) is explicitly excluded — a zero payment on an uninsured claim is patient responsibility, not a payer denial.
 
 ### Mart layer (tables — pre-computed for BI queries)
 
-`fct_denials` applies CARC attribution from `seeds/denial_rules.csv` — adding a new denial rule requires one CSV row, no SQL changes. `fct_rwe_cohort` identifies the T2D+CKD cohort by joining `seeds/condition_codes.csv` against OMOP condition records — adding a new cohort definition requires adding rows to the seed, not editing model SQL. Both seeds externalize clinical knowledge from transformation logic.
+`fct_issuer_denials` holds one row per insurer and `fct_denial_reasons` one row per plan and reason. `fct_denials` applies CARC attribution from `seeds/denial_rules.csv` — adding a new denial rule requires one CSV row, no SQL changes. `fct_rwe_cohort` identifies the T2D+CKD cohort by joining `seeds/condition_codes.csv` against OMOP condition records — adding a new cohort definition requires adding rows to the seed, not editing model SQL. Both rule seeds externalize clinical knowledge from transformation logic.
 
 ### dbt tests
 
-73 tests across 12 models: `not_null`, `unique`, `accepted_values`, `relationships`. Every primary key, every foreign key, every categorical field is tested. The `accepted_values` test on `carc_code` (`'197'`, `'96'`, `'16'`) and `denial_type` (`'systematic'`, `'random'`) ensures CARC attribution logic never silently produces invalid output.
+89 tests across 15 models: `not_null`, `unique`, `accepted_values`, `relationships`, plus three SQL tests that pin the published totals and hold denied at or below received. Every primary key, every foreign key, every categorical field is tested. The `accepted_values` test on `carc_code` (`'197'`, `'96'`, `'16'`) and `denial_type` (`'systematic'`, `'random'`) ensures CARC attribution logic never silently produces invalid output.
 
 ---
 
@@ -171,8 +158,9 @@ Seven OMOP CDM staging views clean and type-coerce the RAW tables. The denial fl
 
 ```bash
 make test
-# pytest: 43 tests — parser utilities, edge cases, denial flag derivation
-# dbt compile: validates all 12 models + 2 seeds resolve without errors
+# pytest: 49 tests — parser, denial flag, loader rollback, CMS extract
+make dbt-dev
+# dbt build: 3 seeds, 15 models, 89 tests on DuckDB
 ```
 
 pytest covers `extract_uuid`, `parse_datetime`, `hash_id`, `get_coding`, `is_insured`, and `derive_denial_flag` with parametrized inputs including boundary values, null handling, and malformed FHIR references.
@@ -184,10 +172,10 @@ pytest covers `extract_uuid`, `parse_datetime`, `hash_id`, `get_coding`, `is_ins
 ```
 healthcare-claims-pipeline/
 ├── synthea_parser/      # FHIR → OMOP parser (6 resource types)
-├── scripts/             # Snowflake bulk load, fixtures, connection factory
-├── dbt_project/         # 7 staging views + 5 mart tables · 2 externalized seeds
+├── scripts/             # CMS extract, Snowflake bulk load, fixtures
+├── dbt_project/         # 8 staging views + 7 mart tables · 3 seeds
 ├── dagster_pipelines/   # raw_claims_load multi_asset + dbt assets, one pipeline job
-├── tests/               # 43 pytest tests — parser utils, edge cases
+├── tests/               # 49 pytest tests
 └── Makefile             # generate, load-snowflake, dbt-snowflake, dagster, test
 ```
 
@@ -211,18 +199,18 @@ Dev mode — no Snowflake, no credits:
 
 ```bash
 make dbt-dev    # identical SQL against local DuckDB
-make test       # pytest + dbt compile
+make test       # pytest
 ```
 
 ---
 
 ## Data Privacy Note
 
-This pipeline uses **Synthea test data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
+The CMS file holds insurer-level counts, no patient records. Patient-level claims are **Synthea test data** — 100% generated, zero real PHI. The parser does not extract names, SSNs or street addresses (state only). It does not de-identify: patient IDs are the Synthea UUIDs, and birth year, month and day are loaded to RAW and carried through staging; `dim_patient` keeps birth year and age bands. `synthea_parser/utils.py::hash_id` is a tested helper that is not wired into the load. Real patient data would need a de-identification step before the load. Snowflake access uses a least-privilege `TRANSFORMER` role — no `ACCOUNTADMIN` in the transformation path.
 
 ---
 
-**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) stops denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) finds which past denials are fixable · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
+**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) stops denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) shows why claims get denied, from CMS data · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
 
 ## Author
 

@@ -31,6 +31,23 @@ models:
 seeds:
   healthcare_claims:
     +schema: mart
+    cms_plan_denials:
+      +column_types:
+        plan_id: varchar
+        issuer_id: varchar
+        issuer_claims_received: varchar
+        issuer_claims_denied: varchar
+        issuer_appeals_filed: varchar
+        issuer_appeals_overturned: varchar
+        administrative: varchar
+        service_excluded: varchar
+        referral_required: varchar
+        member_not_covered: varchar
+        medical_necessity: varchar
+        medical_necessity_behavioral: varchar
+        benefit_limit_reached: varchar
+        investigational: varchar
+        other: varchar
     condition_codes:
       +column_types:
         snomed_code: varchar

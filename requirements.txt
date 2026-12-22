@@ -17,6 +17,7 @@ snowflake-connector-python>=5.0.0
 # ── Data utilities ───────────────────────────────────────────────
 pandas==3.0.3
 pyarrow==25.0.0
+openpyxl==3.1.5               # reads the CMS public use file
 
 # ── Testing ──────────────────────────────────────────────────────
 pytest==9.1.1
