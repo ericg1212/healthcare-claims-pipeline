@@ -88,7 +88,6 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 
 | Reason | Reported | Share of reasons |
 |---|---|---|
-| Other | 30,421,762 | 35.1% |
 | Administrative | 15,675,997 | 18.1% |
 | Service excluded | 13,325,954 | 15.4% |
 | Referral required | 9,392,638 | 10.8% |
@@ -96,6 +95,9 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 | Medical necessity, including behavioral health | 5,666,556 | 6.5% |
 | Benefit limit reached | 5,035,141 | 5.8% |
 | Investigational, experimental or cosmetic | 81,983 | 0.1% |
+| Other (no category given) | 30,421,762 | 35.1% |
+
+"Other" is CMS's catch-all: any reason not listed in another category. One insurer, Blue Cross Blue Shield of Texas, reports 30% of it.
 
 **Insight:** referral and eligibility can be checked before a claim is sent, and together they are 18.9% of reported reasons, about three times medical necessity.
 
