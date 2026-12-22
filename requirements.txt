@@ -4,7 +4,8 @@ dagster-dbt==0.29.32
 dagster-webserver==1.13.32
 
 # ── dbt ──────────────────────────────────────────────────────────
-dbt-core==1.12.0
+dbt-core==1.12.8
+sqlparse>=0.6.1              # security fixes; allowed since dbt-core 1.12.8
 dbt-snowflake==1.12.6
 dbt-duckdb==1.10.1            # CI adapter — no Snowflake credits in CI
 
