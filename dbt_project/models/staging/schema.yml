@@ -1,6 +1,21 @@
 version: 2
 
 models:
+  - name: stg_cms_plan_denials
+    description: >
+      CMS Transparency in Coverage, plan year 2027 file, individual medical plans.
+      One row per plan. issuer_* columns repeat on every plan of an insurer: never sum them here.
+    columns:
+      - name: plan_id
+        description: "Primary key — HIOS plan ID"
+        tests:
+          - not_null
+          - unique
+      - name: issuer_id
+        description: "HIOS issuer ID"
+        tests:
+          - not_null
+
   - name: stg_person
     description: "Cleaned patient demographics mapped to OMOP PERSON table"
     columns:
@@ -23,7 +38,7 @@ models:
   - name: stg_claim_header
     description: >
       Claim-level header data from Synthea EOB resources. Denial flag derived from
-      payment=0 on insured claims. CARC attribution applied in mart layer.
+      payment=0 on insured claims that carry a priced line. CARC attribution applied in mart layer.
     columns:
       - name: claim_id
         description: "Primary key — one row per claim"

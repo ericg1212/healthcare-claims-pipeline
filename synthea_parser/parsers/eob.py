@@ -76,8 +76,13 @@ def parse_eob(resource: dict) -> tuple[ClaimHeader, list[ClaimLine]]:
     # Submitted amount — total billed to the payer
     submitted_amount = _extract_submitted_amount(resource)
 
+    lines = _parse_claim_lines(resource, claim_id, person_id)
+
     # Derive denial flag from payment pattern (see utils.py)
-    denial_flag = derive_denial_flag(payer_display, submitted_amount, payment_amount)
+    denial_flag = derive_denial_flag(
+        payer_display, submitted_amount, payment_amount,
+        has_priced_line=any((line.submitted_amount or 0) > 0 for line in lines),
+    )
 
     header = ClaimHeader(
         claim_id=claim_id,
@@ -91,8 +96,6 @@ def parse_eob(resource: dict) -> tuple[ClaimHeader, list[ClaimLine]]:
         payment_amount=payment_amount,
         denial_flag=denial_flag,
     )
-
-    lines = _parse_claim_lines(resource, claim_id, person_id)
 
     return header, lines
 

@@ -1,6 +1,50 @@
 version: 2
 
 models:
+  - name: fct_issuer_denials
+    description: >
+      One row per insurer that reported in-network claims to CMS. The only safe grain
+      for claims_received and claims_denied.
+    columns:
+      - name: issuer_id
+        description: "Primary key — HIOS issuer ID"
+        tests:
+          - not_null
+          - unique
+      - name: claims_received
+        description: "In-network claims received, self-reported by the insurer to CMS"
+        tests:
+          - not_null
+      - name: claims_denied
+        description: "In-network claims denied, all reasons"
+        tests:
+          - not_null
+      - name: denial_rate
+        description: "claims_denied / claims_received"
+        tests:
+          - not_null
+
+  - name: fct_denial_reasons
+    description: "One row per plan and CMS denial reason. Shares are shares of reported reasons."
+    columns:
+      - name: plan_id
+        description: "FK to stg_cms_plan_denials"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_cms_plan_denials')
+              field: plan_id
+      - name: denial_reason
+        description: "CMS in-network reason category"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['administrative', 'service_excluded', 'referral_required', 'member_not_covered', 'medical_necessity', 'medical_necessity_behavioral', 'benefit_limit_reached', 'investigational', 'other']
+      - name: reported_count
+        description: "Denials reported under this reason"
+        tests:
+          - not_null
+
   - name: fct_denials
     description: >
       One row per denied claim. CARC code assigned via rule-based logic in dbt;

@@ -121,6 +121,7 @@ def derive_denial_flag(
     payer_display: Optional[str],
     submitted_amount: float,
     payment_amount: float,
+    has_priced_line: bool = True,
 ) -> bool:
     """
     Derive whether a claim was denied based on payment pattern.
@@ -129,10 +130,12 @@ def derive_denial_flag(
     - Must be an insured claim (not NO_INSURANCE / self-pay)
     - Must have a submitted amount > 0 (a real claim was filed)
     - Must have payment = 0 (payer did not pay anything)
+    - Must have a priced line: Synthea writes pharmacy claims with no line price, so
+      their $0 payment means "not priced in the source", not "denied"
 
     Synthea does not generate CARC (Claim Adjustment Reason Codes) natively.
     The specific denial reason is assigned by the dbt attribution model on top.
     """
     if not is_insured(payer_display):
         return False
-    return submitted_amount > 0 and payment_amount == 0.0
+    return has_priced_line and submitted_amount > 0 and payment_amount == 0.0

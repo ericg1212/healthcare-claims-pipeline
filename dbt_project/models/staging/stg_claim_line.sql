@@ -10,7 +10,7 @@ select
     quantity,
     submitted_amount,
     payment_amount,
-    -- only unpaid lines carry a denied amount; unpriced lines stay null
+    -- only unpaid lines carry a denied amount; a line with no source price stays null
     case
         when submitted_amount is null then null
         when payment_amount = 0 then submitted_amount
