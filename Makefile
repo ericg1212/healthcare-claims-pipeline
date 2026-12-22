@@ -37,6 +37,7 @@ parse-dev:
 .PHONY: dbt-dev
 dbt-dev:
 	@echo "Running dbt against DuckDB (dev)..."
+	python scripts/create_dev_fixtures.py
 	cd dbt_project && dbt build --profiles-dir profiles --target dev
 
 .PHONY: dbt-snowflake
