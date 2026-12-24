@@ -18,6 +18,7 @@ BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
 PANEL_BG, PANEL_TEXT, PANEL_MUTED = "#0F1B2D", "#FFFFFF", "#B4C2D9"
 PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_TEXT), (AMBER, PANEL_BG))  # fill, text on it
+PANEL_BAR = "#DCE6F2"  # one color for every bar, so no bar reads as matching a box
 REASONS = {
     "administrative": ("Administrative", "paperwork problem"),
     "service_excluded": ("Service excluded", "plan does not cover it"),
@@ -80,13 +81,13 @@ def panel(name, title, subtitle, kpis, chart_title, rows, footer):
             text(x + 24, 313, note, 13.5, ink)
         text(50, 412, chart_title, 22, weight="bold")
         longest = max(percent for _, _, percent in rows)
-        for i, ((fill, ink), (label, note, percent)) in enumerate(zip(PANEL_COLORS, rows)):
+        for i, (label, note, percent) in enumerate(rows):
             y, width = 497 + i * 98, percent / longest * 520
-            block(50, y - 24, 48, 48, fill, 12)
-            text(74, y, str(i + 1), 20, ink, "bold", "center")
+            block(50, y - 24, 48, 48, PANEL_BAR, 12)
+            text(74, y, str(i + 1), 20, PANEL_BG, "bold", "center")
             text(116, y - 13, label, 17.5, weight="bold")
             text(116, y + 15, note, 13, PANEL_MUTED)
-            block(400, y - 30, width, 60, fill, 10)
+            block(400, y - 30, width, 60, PANEL_BAR, 10)
             text(400 + width + 16, y, f"{percent:.1f}%", 25, weight="bold")
         text(50, 832, footer, 11.5, PANEL_MUTED)
         fig.savefig(ROOT / "docs" / name, facecolor=PANEL_BG)
@@ -114,7 +115,7 @@ def main():
           [(f"{naive / received:.0f}x", "overcount removed", f"{naive / 1e9:.1f}B claims down to {claims}"),
            (claims, "claims, true count", f"{issuers} insurers, {states} states"),
            (f"{denied / 1e6:.1f}M", "claims denied", f"{rate} of all claims")],
-          "Why claims get denied: top 3 named reasons",
+          "With the count fixed: the top 3 named denial reasons",
           [(*REASONS[reason], percent) for reason, percent in top],
           "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reported reasons; "
           f"{percents['other']:.1f}% were reported as \"Other\".")
