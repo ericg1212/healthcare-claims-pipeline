@@ -13,9 +13,7 @@
 
 **By [Eric B. Grynspan](https://www.linkedin.com/in/ericgrynspan/)** &nbsp;·&nbsp; [ericg1212.github.io](https://ericg1212.github.io/)
 
-![Results at a glance](docs/denied_results.png)
-
-![Reported denial reasons](docs/denied_funnel.png)
+![Denied results: a 102x overcount removed, 534M in-network claims, 15.7% denied; top 3 named reasons are administrative 18.1%, service excluded 15.4%, referral required 10.8%](docs/denied_panel.png)
 
 ## Architecture
 
