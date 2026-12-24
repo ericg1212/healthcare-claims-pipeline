@@ -16,12 +16,6 @@ from matplotlib.patches import FancyBboxPatch  # noqa: E402
 ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
-LABELS = {
-    "other": "Other (no category given)", "administrative": "Administrative", "service_excluded": "Service excluded",
-    "referral_required": "Referral required", "member_not_covered": "Member not covered",
-    "medical_necessity": "Medical necessity", "benefit_limit_reached": "Benefit limit reached",
-    "investigational": "Investigational or cosmetic",
-}
 
 
 def canvas(width, height):
@@ -79,17 +73,25 @@ def main():
     ax.text(44, 385, source, color=MUTED, fontsize=11.5)
     save(fig, "denied_results.png")
 
-    fig, ax = canvas(1100, 520)
-    heading(ax, 44, "Process reasons far outnumber medical necessity",
-            "Share of reported in-network denial reasons")
-    process = {"administrative", "referral_required", "member_not_covered"}
-    for i, (reason, count) in enumerate(reversed(reasons)):
-        y, share = 125 + i * 42, count / total
-        color = BLUE if reason in process else AMBER if reason == "medical_necessity" else "#5B6F8C"
-        ax.text(310, y + 14, LABELS[reason], color=TEXT, fontsize=13, ha="right", va="center")
-        ax.barh(y + 14, share * 1750, left=325, height=26, color=color)
-        ax.text(335 + share * 1750, y + 14, f"{share:.1%}", color=TEXT, fontsize=13, va="center")
-    ax.text(44, 480, source + ". Claims can carry several reasons.", color=MUTED, fontsize=10.5)
+    shares = {reason: count / total for reason, count in reasons}
+    groups = [(BLUE, "Paperwork", "admin, referral, eligibility",
+               ("administrative", "referral_required", "member_not_covered")),
+              ("#5B6F8C", "Plan limits", "excluded, over limit, cosmetic",
+               ("service_excluded", "benefit_limit_reached", "investigational")),
+              (AMBER, "Medical necessity", "not medically needed", ("medical_necessity",)),
+              ("#5B6F8C", "Other", "no category given", ("other",))]
+    rows = [(color, name, note, sum(shares[key] for key in keys)) for color, name, note, keys in groups]
+    fig, ax = canvas(1100, 440)
+    heading(ax, 44, f"Paperwork: {rows[0][3]:.0%} of denial reasons. Medical: {rows[2][3]:.1%}",
+            "Share of reasons insurers reported to CMS, in-network")
+    for i, (color, name, note, share) in enumerate(rows):
+        y = 150 + i * 62
+        ax.text(290, y - 10, name, color=TEXT, fontsize=16, fontweight="bold", ha="right", va="center")
+        ax.text(290, y + 13, note, color=MUTED, fontsize=11, ha="right", va="center")
+        ax.barh(y, share * 1700, left=310, height=38, color=color)
+        ax.text(322 + share * 1700, y, f"{share:.1%}", color=TEXT, fontsize=17, fontweight="bold", va="center")
+    ax.text(44, 408, "Source: CMS Transparency in Coverage, plan year 2027. A claim can carry several reasons.",
+            color=MUTED, fontsize=11)
     save(fig, "denied_funnel.png")
 
     fig, ax = canvas(1280, 470)
