@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
 PANEL_BG, PANEL_TEXT, PANEL_MUTED = "#0F1B2D", "#FFFFFF", "#B4C2D9"
-PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_TEXT), (AMBER, PANEL_BG))  # fill, text on it
+PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_BG), (AMBER, PANEL_BG))  # fill, text on it
 PANEL_BAR = "#DCE6F2"  # one color for every bar, so no bar reads as matching a box
 REASONS = {
     "administrative": ("Administrative", "paperwork problem"),
@@ -61,7 +61,7 @@ def save(fig, name):
 def panel(name, title, subtitle, kpis, chart_title, rows, footer):
     """Three headline numbers over three bars. Drawn in Inter where it is installed."""
     with plt.rc_context({"font.family": ["Inter", "DejaVu Sans"]}):
-        fig, ax = canvas(1100, 880)
+        fig, ax = canvas(1100, 820)
 
         def text(x, y, value, size, color=PANEL_TEXT, weight="normal", ha="left"):
             ax.text(x, y, value, fontsize=size, color=color, fontweight=weight, ha=ha, va="center",
@@ -89,7 +89,7 @@ def panel(name, title, subtitle, kpis, chart_title, rows, footer):
             text(116, y + 15, note, 13, PANEL_MUTED)
             block(400, y - 30, width, 60, PANEL_BAR, 10)
             text(400 + width + 16, y, f"{percent:.1f}%", 25, weight="bold")
-        text(50, 832, footer, 11.5, PANEL_MUTED)
+        text(50, 778, footer, 12.5, PANEL_MUTED)
         fig.savefig(ROOT / "docs" / name, facecolor=PANEL_BG)
         plt.close(fig)
 
@@ -117,8 +117,8 @@ def main():
            (f"{denied / 1e6:.1f}M", "claims denied", f"{rate} of all claims")],
           "With the count fixed: the top 3 named denial reasons",
           [(*REASONS[reason], percent) for reason, percent in top],
-          "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reported reasons; "
-          f"{percents['other']:.1f}% were reported as \"Other\".")
+          "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reasons; "
+          f"{percents['other']:.1f}% were \"Other\".")
 
     fig, ax = canvas(1280, 470)
     heading(ax, 60, "Denied: from public file to tested number", "Every step can be rerun from the repo")
