@@ -74,24 +74,26 @@ def main():
     save(fig, "denied_results.png")
 
     shares = {reason: count / total for reason, count in reasons}
-    groups = [(BLUE, "Paperwork", "admin, referral, eligibility",
-               ("administrative", "referral_required", "member_not_covered")),
-              ("#5B6F8C", "Plan limits", "excluded, over limit, cosmetic",
-               ("service_excluded", "benefit_limit_reached", "investigational")),
-              (AMBER, "Medical necessity", "not medically needed", ("medical_necessity",)),
-              ("#5B6F8C", "Other", "no category given", ("other",))]
-    rows = [(color, name, note, sum(shares[key] for key in keys)) for color, name, note, keys in groups]
+    labels = {"administrative": ("Administrative", "paperwork problem"),
+              "service_excluded": ("Service excluded", "plan does not cover it"),
+              "referral_required": ("Referral required", "no referral or approval"),
+              "member_not_covered": ("Member not covered", "no active coverage"),
+              "benefit_limit_reached": ("Benefit limit reached", "over the plan limit"),
+              "medical_necessity": ("Medical necessity", "not medically needed"),
+              "investigational": ("Investigational", "experimental or cosmetic")}
+    top = sorted((row for row in shares.items() if row[0] != "other"), key=lambda row: -row[1])[:3]
     fig, ax = canvas(1100, 440)
-    heading(ax, 44, f"Paperwork: {rows[0][3]:.0%} of denial reasons. Medical: {rows[2][3]:.1%}",
-            "Share of reasons insurers reported to CMS, in-network")
-    for i, (color, name, note, share) in enumerate(rows):
-        y = 150 + i * 62
-        ax.text(290, y - 10, name, color=TEXT, fontsize=16, fontweight="bold", ha="right", va="center")
-        ax.text(290, y + 13, note, color=MUTED, fontsize=11, ha="right", va="center")
-        ax.barh(y, share * 1700, left=310, height=38, color=color)
-        ax.text(322 + share * 1700, y, f"{share:.1%}", color=TEXT, fontsize=17, fontweight="bold", va="center")
-    ax.text(44, 408, "Source: CMS Transparency in Coverage, plan year 2027. A claim can carry several reasons.",
-            color=MUTED, fontsize=11)
+    heading(ax, 44, "Top 3 reasons claims get denied",
+            "Share of all reasons insurers reported to CMS, in-network")
+    for i, (color, (reason, share)) in enumerate(zip((BLUE, GREEN, AMBER), top)):
+        y, (name, note) = 155 + i * 80, labels[reason]
+        ax.text(290, y - 11, name, color=TEXT, fontsize=17, fontweight="bold", ha="right", va="center")
+        ax.text(290, y + 14, note, color=MUTED, fontsize=12, ha="right", va="center")
+        ax.barh(y, share / top[0][1] * 640, left=310, height=48, color=color)
+        ax.text(324 + share / top[0][1] * 640, y, f"{share:.1%}", color=TEXT, fontsize=20,
+                fontweight="bold", va="center")
+    ax.text(44, 400, f"Named reasons only; {shares['other']:.1%} were reported as \"Other\". "
+            "Source: CMS Transparency in Coverage, plan year 2027.", color=MUTED, fontsize=11)
     save(fig, "denied_funnel.png")
 
     fig, ax = canvas(1280, 470)
