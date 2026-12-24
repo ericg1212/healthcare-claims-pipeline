@@ -16,6 +16,17 @@ from matplotlib.patches import FancyBboxPatch  # noqa: E402
 ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
+PANEL_BG, PANEL_TEXT, PANEL_MUTED = "#0F1B2D", "#FFFFFF", "#B4C2D9"
+PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_TEXT), (AMBER, PANEL_BG))  # fill, text on it
+REASONS = {
+    "administrative": ("Administrative", "paperwork problem"),
+    "service_excluded": ("Service excluded", "plan does not cover it"),
+    "referral_required": ("Referral required", "no referral or approval"),
+    "member_not_covered": ("Member not covered", "no active coverage"),
+    "benefit_limit_reached": ("Benefit limit reached", "over the plan limit"),
+    "medical_necessity": ("Medical necessity", "not medically needed"),
+    "investigational": ("Investigational", "experimental or cosmetic"),
+}
 
 
 def canvas(width, height):
@@ -46,6 +57,42 @@ def save(fig, name):
     plt.close(fig)
 
 
+def panel(name, title, subtitle, kpis, chart_title, rows, footer):
+    """Three headline numbers over three bars. Drawn in Inter where it is installed."""
+    with plt.rc_context({"font.family": ["Inter", "DejaVu Sans"]}):
+        fig, ax = canvas(1100, 880)
+
+        def text(x, y, value, size, color=PANEL_TEXT, weight="normal", ha="left"):
+            ax.text(x, y, value, fontsize=size, color=color, fontweight=weight, ha=ha, va="center",
+                    parse_math=False)
+
+        def block(x, y, w, h, color, radius):
+            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={radius}",
+                                        fc=color, ec="none"))
+
+        text(50, 58, title, 29.5, weight="bold")
+        text(50, 108, subtitle, 15.5, PANEL_MUTED)
+        for i, ((fill, ink), (number, label, note)) in enumerate(zip(PANEL_COLORS, kpis)):
+            x = 50 + i * 340
+            block(x, 150, 320, 195, fill, 18)
+            text(x + 24, 212, number, 52, ink, "bold")
+            text(x + 24, 280, label, 17.5, ink, "bold")
+            text(x + 24, 313, note, 13.5, ink)
+        text(50, 412, chart_title, 22, weight="bold")
+        longest = max(percent for _, _, percent in rows)
+        for i, ((fill, ink), (label, note, percent)) in enumerate(zip(PANEL_COLORS, rows)):
+            y, width = 497 + i * 98, percent / longest * 520
+            block(50, y - 24, 48, 48, fill, 12)
+            text(74, y, str(i + 1), 20, ink, "bold", "center")
+            text(116, y - 13, label, 17.5, weight="bold")
+            text(116, y + 15, note, 13, PANEL_MUTED)
+            block(400, y - 30, width, 60, fill, 10)
+            text(400 + width + 16, y, f"{percent:.1f}%", 25, weight="bold")
+        text(50, 832, footer, 11.5, PANEL_MUTED)
+        fig.savefig(ROOT / "docs" / name, facecolor=PANEL_BG)
+        plt.close(fig)
+
+
 def main():
     con = duckdb.connect(str(ROOT / "data" / "dev.duckdb"), read_only=True)
     issuers, states, received, denied = con.execute(
@@ -55,46 +102,22 @@ def main():
                         "where issuer_claims_received > 0 and issuer_claims_denied is not null").fetchone()[0]
     reasons = con.execute(
         "select replace(denial_reason, '_behavioral', ''), sum(reported_count) "
-        "from mart.fct_denial_reasons group by 1 order by 2").fetchall()
-    reasons.sort(key=lambda row: row[0] != "other")  # drawn in reverse, so the catch-all lands last
+        "from mart.fct_denial_reasons group by 1").fetchall()
     total = sum(count for _, count in reasons)
     claims, rate = f"{received / 1e6:.0f}M", f"{denied / received:.1%}"
     source = "Source: CMS Transparency in Coverage, plan year 2027 file, individual medical plans, in-network"
 
-    fig, ax = canvas(1100, 440)
-    heading(ax, 44, f"Denied: insurers deny {rate} of marketplace claims",
-            f"{issuers} insurers, {states} states, from the counts they report to CMS")
-    cards = [(BLUE, claims, ["claims reported", "at the correct grain"]),
-             (VERMILION, f"{denied / 1e6:.1f}M", ["claims denied", "in-network"]),
-             (GREEN, f"{naive / received:.0f}x", ["overcount avoided by", "one row per insurer"]),
-             (AMBER, "138", ["dbt + pytest tests,", "published totals pinned"])]
-    for i, (color, title, lines) in enumerate(cards):
-        box(ax, 44 + i * 256, 125, 236, 190, color, title, lines)
-    ax.text(44, 385, source, color=MUTED, fontsize=11.5)
-    save(fig, "denied_results.png")
-
-    shares = {reason: count / total for reason, count in reasons}
-    labels = {"administrative": ("Administrative", "paperwork problem"),
-              "service_excluded": ("Service excluded", "plan does not cover it"),
-              "referral_required": ("Referral required", "no referral or approval"),
-              "member_not_covered": ("Member not covered", "no active coverage"),
-              "benefit_limit_reached": ("Benefit limit reached", "over the plan limit"),
-              "medical_necessity": ("Medical necessity", "not medically needed"),
-              "investigational": ("Investigational", "experimental or cosmetic")}
-    top = sorted((row for row in shares.items() if row[0] != "other"), key=lambda row: -row[1])[:3]
-    fig, ax = canvas(1100, 440)
-    heading(ax, 44, "Top 3 reasons claims get denied",
-            "Share of all reasons insurers reported to CMS, in-network")
-    for i, (color, (reason, share)) in enumerate(zip((BLUE, GREEN, AMBER), top)):
-        y, (name, note) = 155 + i * 80, labels[reason]
-        ax.text(290, y - 11, name, color=TEXT, fontsize=17, fontweight="bold", ha="right", va="center")
-        ax.text(290, y + 14, note, color=MUTED, fontsize=12, ha="right", va="center")
-        ax.barh(y, share / top[0][1] * 640, left=310, height=48, color=color)
-        ax.text(324 + share / top[0][1] * 640, y, f"{share:.1%}", color=TEXT, fontsize=20,
-                fontweight="bold", va="center")
-    ax.text(44, 400, f"Named reasons only; {shares['other']:.1%} were reported as \"Other\". "
-            "Source: CMS Transparency in Coverage, plan year 2027.", color=MUTED, fontsize=11)
-    save(fig, "denied_funnel.png")
+    percents = {reason: round(100 * count / total, 1) for reason, count in reasons}
+    top = sorted((row for row in percents.items() if row[0] != "other"), key=lambda row: -row[1])[:3]
+    panel("denied_panel.png", f"Denied: a {naive / received:.0f}x overcount, caught and fixed",
+          "CMS repeats each insurer's totals on every plan row. Denied counts each insurer once.",
+          [(f"{naive / received:.0f}x", "overcount removed", f"{naive / 1e9:.1f}B claims down to {claims}"),
+           (claims, "claims, true count", f"{issuers} insurers, {states} states"),
+           (f"{denied / 1e6:.1f}M", "claims denied", f"{rate} of all claims")],
+          "Why claims get denied: top 3 named reasons",
+          [(*REASONS[reason], percent) for reason, percent in top],
+          "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reported reasons; "
+          f"{percents['other']:.1f}% were reported as \"Other\".")
 
     fig, ax = canvas(1280, 470)
     heading(ax, 60, "Denied: from public file to tested number", "Every step can be rerun from the repo")
