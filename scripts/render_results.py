@@ -11,13 +11,13 @@ import duckdb
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
-PANEL_BG, PANEL_TEXT, PANEL_MUTED, RULE = "#0A1020", "#F2F6FC", "#A9B8D0", "#2A3B55"
-PANEL_COLORS = ("#22D3EE", "#FFC83D", "#34E5A0")
+PANEL_BG, PANEL_TEXT, PANEL_MUTED = "#0F1B2D", "#FFFFFF", "#B4C2D9"
+PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_TEXT), (AMBER, PANEL_BG))  # fill, text on it
 REASONS = {
     "administrative": ("Administrative", "paperwork problem"),
     "service_excluded": ("Service excluded", "plan does not cover it"),
@@ -60,30 +60,35 @@ def save(fig, name):
 def panel(name, title, subtitle, kpis, chart_title, rows, footer):
     """Three headline numbers over three bars. Drawn in Inter where it is installed."""
     with plt.rc_context({"font.family": ["Inter", "DejaVu Sans"]}):
-        fig, ax = canvas(1100, 860)
+        fig, ax = canvas(1100, 880)
 
-        def text(x, y, value, size, color=PANEL_TEXT, weight="normal"):
-            ax.text(x, y, value, fontsize=size, color=color, fontweight=weight, ha="left", va="center")
+        def text(x, y, value, size, color=PANEL_TEXT, weight="normal", ha="left"):
+            ax.text(x, y, value, fontsize=size, color=color, fontweight=weight, ha=ha, va="center",
+                    parse_math=False)
 
-        text(50, 56, title, 29, "white", "bold")
-        text(50, 103, subtitle, 15.5, PANEL_MUTED)
-        for i, (color, (number, label, note)) in enumerate(zip(PANEL_COLORS, kpis)):
-            x = 50 + i * 345
-            ax.add_patch(Rectangle((x, 155), 5, 170, fc=color))
-            text(x + 24, 200, number, 50, color, "bold")
-            text(x + 24, 268, label, 16.5, PANEL_TEXT, "bold")
-            text(x + 24, 302, note, 13.5, PANEL_MUTED)
-        ax.plot([50, 1050], [375, 375], color=RULE, lw=1.5)
-        text(50, 425, chart_title, 21, "white", "bold")
+        def block(x, y, w, h, color, radius):
+            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={radius}",
+                                        fc=color, ec="none"))
+
+        text(50, 58, title, 29.5, weight="bold")
+        text(50, 108, subtitle, 15.5, PANEL_MUTED)
+        for i, ((fill, ink), (number, label, note)) in enumerate(zip(PANEL_COLORS, kpis)):
+            x = 50 + i * 340
+            block(x, 150, 320, 195, fill, 18)
+            text(x + 24, 212, number, 52, ink, "bold")
+            text(x + 24, 280, label, 17.5, ink, "bold")
+            text(x + 24, 313, note, 13.5, ink)
+        text(50, 412, chart_title, 22, weight="bold")
         longest = max(percent for _, _, percent in rows)
-        for i, (color, (label, note, percent)) in enumerate(zip(PANEL_COLORS, rows)):
-            y, width = 510 + i * 95, percent / longest * 550
-            text(50, y, str(i + 1), 26, color, "bold")
-            text(92, y - 13, label, 17, PANEL_TEXT, "bold")
-            text(92, y + 15, note, 13, PANEL_MUTED)
-            ax.barh(y, width, left=370, height=54, color=color)
-            text(384 + width, y, f"{percent:.1f}%", 23, "white", "bold")
-        text(50, 808, footer, 11.5, PANEL_MUTED)
+        for i, ((fill, ink), (label, note, percent)) in enumerate(zip(PANEL_COLORS, rows)):
+            y, width = 497 + i * 98, percent / longest * 520
+            block(50, y - 24, 48, 48, fill, 12)
+            text(74, y, str(i + 1), 20, ink, "bold", "center")
+            text(116, y - 13, label, 17.5, weight="bold")
+            text(116, y + 15, note, 13, PANEL_MUTED)
+            block(400, y - 30, width, 60, fill, 10)
+            text(400 + width + 16, y, f"{percent:.1f}%", 25, weight="bold")
+        text(50, 832, footer, 11.5, PANEL_MUTED)
         fig.savefig(ROOT / "docs" / name, facecolor=PANEL_BG)
         plt.close(fig)
 
@@ -104,14 +109,14 @@ def main():
 
     percents = {reason: round(100 * count / total, 1) for reason, count in reasons}
     top = sorted((row for row in percents.items() if row[0] != "other"), key=lambda row: -row[1])[:3]
-    panel("denied_panel.png", f"A {naive / received:.0f}x overcount, caught and fixed",
+    panel("denied_panel.png", f"Denied: a {naive / received:.0f}x overcount, caught and fixed",
           "CMS repeats each insurer's totals on every plan row. Denied counts each insurer once.",
           [(f"{naive / received:.0f}x", "overcount removed", f"{naive / 1e9:.1f}B claims down to {claims}"),
-           (claims, "claims at the true count", f"{issuers} insurers, {states} states"),
-           (rate, "of claims denied", f"{denied / 1e6:.1f}M denials, in-network")],
+           (claims, "claims, true count", f"{issuers} insurers, {states} states"),
+           (f"{denied / 1e6:.1f}M", "claims denied", f"{rate} of all claims")],
           "Why claims get denied: top 3 named reasons",
           [(*REASONS[reason], percent) for reason, percent in top],
-          "Source: CMS Transparency in Coverage, plan year 2027. Share of all reported reasons; "
+          "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reported reasons; "
           f"{percents['other']:.1f}% were reported as \"Other\".")
 
     fig, ax = canvas(1280, 470)
