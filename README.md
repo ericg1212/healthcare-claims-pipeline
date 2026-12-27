@@ -39,7 +39,7 @@ flowchart TB
         A["FHIR R4 bundles<br/>6 resource types"] --> B["Python parser<br/>Pydantic · FHIR to OMOP"]
         B --> C["Snowflake RAW · 7 tables<br/>one transaction, all or nothing"]
         C --> SO["7 OMOP staging views<br/>denial flag needs a priced line"]
-        SO --> FD["Denials + patient cohort<br/>rules live in seeds, not SQL<br/>fct_denials · fct_rwe_cohort"]
+        SO --> FD["Denials + patient cohort<br/>denial rules live in a seed<br/>fct_denials · fct_rwe_cohort"]
     end
 
     FI & FR & FD --> T{{"89 dbt tests<br/>grain · keys · pinned totals<br/>any failure stops the build"}}
