@@ -47,7 +47,7 @@ flowchart TB
 
 A second path runs patient-level claims: a FHIR R4 parser maps generated Synthea records to OMOP, and a rules seed assigns denial codes. The rules stand in for the denial codes a real remittance (835) feed would carry on each claim. None of this path feeds the CMS numbers below.
 
-Both run on a laptop against DuckDB with no cloud account; there the second path uses a small sample.
+Both run on a laptop against DuckDB with no cloud account; there the second path uses a small sample. The CMS models have been built on DuckDB so far; the Snowflake target is configured but has not run them yet.
 
 ---
 
@@ -127,7 +127,7 @@ The CMS file holds insurer-level counts, no patient records. The patient-level p
 
 ---
 
-**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) stops denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) shows why claims get denied, from CMS data · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
+**Part of a three-project series:** [Cleared](https://github.com/ericg1212/agentic-rcm-pipeline) is built to catch likely denials before submission · [Denied](https://github.com/ericg1212/healthcare-claims-pipeline) shows why claims get denied, from CMS data · [Trust but Verify](https://github.com/ericg1212/ai-healthcare-pipeline) governs the AI that touches the records.
 
 ## Author
 
