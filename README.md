@@ -18,24 +18,41 @@
 ## Architecture
 
 ```mermaid
-%%{init: {"theme":"base","flowchart":{"curve":"basis","nodeSpacing":18,"rankSpacing":24,"padding":6,"diagramPadding":4},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
-flowchart LR
+%%{init: {"theme":"base","flowchart":{"curve":"basis","nodeSpacing":18,"rankSpacing":30,"padding":8,"diagramPadding":6,"subGraphTitleMargin":{"top":6,"bottom":14}},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
+flowchart TB
     classDef src fill:#16263D,stroke:#56B4E9,stroke-width:2px,color:#E8EEF6
     classDef proc fill:#16263D,stroke:#009E73,stroke-width:2px,color:#E8EEF6
-    classDef ai fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
+    classDef gate fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
+    classDef hero fill:#E69F00,stroke:#E69F00,stroke-width:2px,color:#0F1B2D
     classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    G["CMS public use file<br/>pinned by SHA-256"] --> D
-    A["Synthea FHIR R4"] --> B["Python parser<br/>OMOP CDM · Pydantic"]
-    B --> C[("Snowflake RAW<br/>7 tables")]
-    C --> D["dbt staging"]
-    D --> E[("dbt marts<br/>fct_issuer_denials · fct_denials")]
-    F["Dagster"] -.->|orchestrates| B & D & E
 
-    class A,G src
-    class B,C,D proc
-    class E out
-    class F orch
+    subgraph CMS["Insurer path · real CMS data"]
+        G["CMS public use file<br/>plan year 2027"] --> H{{"SHA-256 gate<br/>a changed file stops here"}}
+        H --> SD["dbt seed<br/>3,717 plan rows"]
+        SD --> SC["Typed staging<br/>suppressed cells become null"]
+        SC --> FI["<b>Grain fix: one row per insurer</b><br/>54.4B down to 534M claims<br/>fct_issuer_denials"]
+        SC --> FR["Reasons by plan<br/>fct_denial_reasons"]
+    end
+
+    subgraph CLM["Claim path · Synthea test data"]
+        A["FHIR R4 bundles<br/>6 resource types"] --> B["Python parser<br/>Pydantic · FHIR to OMOP"]
+        B --> C["Snowflake RAW · 7 tables<br/>one transaction, all or nothing"]
+        C --> SO["7 OMOP staging views<br/>denial flag needs a priced line"]
+        SO --> FD["Denials + patient cohort<br/>rules live in seeds, not SQL<br/>fct_denials · fct_rwe_cohort"]
+    end
+
+    FI & FR & FD --> T{{"89 dbt tests<br/>grain · keys · pinned totals<br/>any failure stops the build"}}
+    T --> P["<b>83.9M denied of 534M · 15.7%</b><br/>135 insurers · 29 states"]
+    F["Dagster<br/>FHIR load, then dbt build"] -.-> B
+    CI["GitHub Actions<br/>same dbt build on DuckDB"] -.-> T
+
+    class G,A src
+    class SD,SC,B,C,SO,FR,FD proc
+    class H,T gate
+    class FI hero
+    class P out
+    class F,CI orch
 ```
 
 ### How it works
