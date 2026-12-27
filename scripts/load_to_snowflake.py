@@ -12,6 +12,21 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 BATCH_SIZE = 200  # bundles per Snowflake flush
+MAX_BAD_SHARE = 0.01  # above this share of unreadable files or resources, keep the previous load
+
+
+class BadDeliveryError(RuntimeError):
+    """Too much of the delivery could not be read to replace the current data with it."""
+
+
+def check_delivery(files: int, bad_files: int, resources: int, bad_resources: int) -> None:
+    """Raise unless the delivery is good enough to replace what is loaded now."""
+    logger.info("Unreadable: %d of %d files, %d of %d resources", bad_files, files, bad_resources, resources)
+    if not resources or resources == bad_resources:
+        raise BadDeliveryError(f"nothing usable in {files} files")
+    for bad, total, what in ((bad_files, files, "files"), (bad_resources, resources, "resources")):
+        if bad / total > MAX_BAD_SHARE:
+            raise BadDeliveryError(f"{bad} of {total} {what} unreadable, limit is {MAX_BAD_SHARE:.0%}")
 
 
 def truncate_raw(cur):
@@ -82,8 +97,7 @@ def main():
     files = sorted(fhir_dir.glob("*.json"))
     total = len(files)
     if not total:
-        logger.error("No FHIR JSON files found in %s", fhir_dir)
-        return
+        raise SystemExit(f"No FHIR JSON files found in {fhir_dir}")
 
     logger.info("Found %d bundle files in %s", total, fhir_dir)
 
@@ -114,8 +128,9 @@ def main():
 
 
 def reload_raw(cur, files):
-    """Replace the contents of the RAW tables. The caller owns the transaction."""
+    """Replace the contents of the RAW tables. The caller owns the transaction and rolls back on error."""
     total = len(files)
+    bad_files = resources = bad_resources = 0
     truncate_raw(cur)
 
     buf = make_buffer()
@@ -123,7 +138,10 @@ def reload_raw(cur, files):
     for i, path in enumerate(files, 1):
         bundle = process_bundle(path)
         if bundle is None:
+            bad_files += 1
             continue
+        resources += bundle.parsed
+        bad_resources += bundle.skipped
 
         for p in bundle.persons:
             buf["persons"].append((
@@ -152,7 +170,7 @@ def reload_raw(cur, files):
                 d.quantity, d.days_supply))
 
         # Build claim_id → first procedure_display lookup from lines
-        # procedure_display drives CARC 197 (Renal dialysis) in fct_denials
+        # procedure_display drives the CARC 197 rule in seeds/denial_rules.csv
         first_proc = {}
         for line in bundle.claim_lines:
             if line.claim_id not in first_proc and line.procedure_display:
@@ -191,6 +209,7 @@ def reload_raw(cur, files):
             logger.info("Flushed batch %d/%d (%.0f%%)", i, total, i / total * 100)
 
     flush(cur, buf)
+    check_delivery(total, bad_files, resources, bad_resources)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import sys
 import pytest
 
 from scripts import load_to_snowflake as loader
+from synthea_parser.bundle_processor import ParsedBundle
 from synthea_parser.parsers.eob import parse_eob
 
 BLUE_BUTTON = "https://bluebutton.cms.gov/resources/variables/"
@@ -77,16 +78,24 @@ def _fake_load(monkeypatch, tmp_path, process_bundle):
 
 
 def test_reload_commits_once(monkeypatch, tmp_path):
-    conn = _fake_load(monkeypatch, tmp_path, lambda path: None)
+    conn = _fake_load(monkeypatch, tmp_path, lambda path: ParsedBundle(parsed=200, skipped=2))  # at the 1% limit
     loader.main()
     assert conn.calls == ["autocommit=False", "commit"]
 
 
 def test_failed_reload_rolls_back(monkeypatch, tmp_path):
+    """A crash, an unreadable file, an empty file or too many bad resources all keep the previous load."""
     def boom(path):
         raise ValueError("bad bundle")
 
-    conn = _fake_load(monkeypatch, tmp_path, boom)
-    with pytest.raises(ValueError):
-        loader.main()
-    assert conn.calls == ["autocommit=False", "rollback"]
+    deliveries = [
+        (boom, ValueError),
+        (lambda path: None, loader.BadDeliveryError),
+        (lambda path: ParsedBundle(), loader.BadDeliveryError),
+        (lambda path: ParsedBundle(parsed=200, skipped=3), loader.BadDeliveryError),
+    ]
+    for process_bundle, error in deliveries:
+        conn = _fake_load(monkeypatch, tmp_path, process_bundle)
+        with pytest.raises(error):
+            loader.main()
+        assert conn.calls == ["autocommit=False", "rollback"]

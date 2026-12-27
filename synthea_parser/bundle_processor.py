@@ -42,6 +42,8 @@ class ParsedBundle:
     claim_headers: list[ClaimHeader] = field(default_factory=list)
     claim_lines: list[ClaimLine] = field(default_factory=list)
     payer_periods: list[PayerPlanPeriod] = field(default_factory=list)
+    parsed: int = 0   # resources of a type we load, skipped ones included
+    skipped: int = 0  # of those, how many failed to parse
 
     def merge(self, other: ParsedBundle) -> None:
         """Append all records from another ParsedBundle into this one."""
@@ -52,15 +54,16 @@ class ParsedBundle:
         self.claim_headers.extend(other.claim_headers)
         self.claim_lines.extend(other.claim_lines)
         self.payer_periods.extend(other.payer_periods)
+        self.parsed += other.parsed
+        self.skipped += other.skipped
 
 
 def process_bundle(path: Path) -> ParsedBundle | None:
     """
     Parse one Synthea FHIR patient bundle file into a ParsedBundle.
 
-    Uses a per-symbol try/except + continue pattern so a single malformed
-    resource does not abort parsing for the whole patient — same resilience
-    pattern as the Project 1 stock pipeline.
+    A malformed resource is skipped, logged and counted, so it does not abort
+    the whole patient. The loader reads the counts and rejects a bad delivery.
 
     Args:
         path: Path to a Synthea-generated .json bundle file.
@@ -103,7 +106,13 @@ def process_bundle(path: Path) -> ParsedBundle | None:
             elif resource_type == "Coverage":
                 result.payer_periods.append(parse_coverage(resource))
 
+            else:
+                continue
+            result.parsed += 1
+
         except Exception as e:
+            result.parsed += 1
+            result.skipped += 1
             logger.warning(
                 "Skipped %s resource in %s: %s",
                 resource_type, path.name, e
@@ -121,7 +130,7 @@ def process_all_bundles(fhir_dir: Path) -> ParsedBundle:
     from all patients — ready to be loaded into the database.
     """
     merged = ParsedBundle()
-    files = list(fhir_dir.glob("*.json"))
+    files = sorted(fhir_dir.glob("*.json"))  # same order, same output, on every machine
 
     if not files:
         logger.warning("No FHIR JSON files found in %s", fhir_dir)

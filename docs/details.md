@@ -50,7 +50,7 @@ Pydantic v2 validation runs at the FHIR parser boundary before any data reaches 
 | **OMOP CDM** | FDA/NIH/OHDSI standard — the RWE methodology reproduces against any OMOP dataset, not just this pipeline |
 | **Seed-based CARC attribution** | Synthea emits FHIR, not X12 835 remittances — attribution rules live in a seed CSV; a real 835 feed carries its own codes and would replace this rules step |
 | **Externalized condition codes** | A new RWE cohort is a seed row, not a model rewrite — clinical knowledge stays out of SQL |
-| **Pydantic at the parser boundary** | A malformed resource is rejected and logged at parse time, so it never reaches the marts |
+| **Pydantic at the parser boundary** | A malformed resource is rejected, logged and counted at parse time, so it never reaches the marts; if more than 1% of files or resources are unreadable, the load rolls back and keeps the previous data |
 | **`TRANSFORMER` role** | Least-privilege — dbt never touches `ACCOUNTADMIN`; the required pattern in HIPAA-adjacent environments |
 | **No intermediate dbt layer** | Staging views share no business logic — an intermediate layer adds materialization cost with no clarity gain |
 | **RxNorm IDs for metformin** | `LIKE '%metformin%'` false-positives on combination therapies; concept IDs are exact and reproducible |
