@@ -26,8 +26,8 @@ flowchart TB
     classDef key fill:#E69F00,stroke:#E69F00,stroke-width:2px,color:#0F1B2D
     classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    G["CMS public use file<br/>real denial data"] --> H{{"SHA-256 gate<br/>stops if file changed"}} --> Z[("dbt seed, 3,717 plans<br/>versioned in Git")]
-    A["Synthea FHIR R4<br/>test claims"] --> B["Python parser<br/>FHIR to OMOP standard"] --> C[("Snowflake RAW<br/>7 tables")]
+    G["CMS public use file<br/>real denial data"] --> H["SHA-256 gate<br/>stops if file changed"] --> Z[("dbt seed, 3,717 plans<br/>versioned in Git")]
+    A["Synthea FHIR R4<br/>generated test claims"] --> B["Python parser<br/>FHIR to OMOP standard"] --> C[("Snowflake RAW, 7 tables<br/>patient-level claims")]
     Z --> S["dbt staging, 8 views<br/>Dagster runs the build"]
     C --> S
     S --> K["<b>One row per insurer</b><br/>54.4B down to 534M"] --> T{{"89 dbt tests<br/>published totals pinned"}}
