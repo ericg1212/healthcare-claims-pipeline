@@ -2,7 +2,7 @@
 """
 Build the cms_plan_denials seed from CMS's Transparency in Coverage public use file.
 
-The download is pinned by SHA-256, so a silent republish by CMS stops the build
+The download is pinned by SHA-256, so a silent republish by CMS stops the extract
 instead of moving a published number. Values stay as CMS wrote them, including the
 '**' and 'N/A' markers; dbt staging does the typing.
 

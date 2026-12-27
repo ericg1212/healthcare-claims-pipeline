@@ -24,11 +24,11 @@ Supporting detail for the [main README](../README.md).
 
 ### Mart layer (tables — pre-computed for BI queries)
 
-`fct_issuer_denials` holds one row per insurer and `fct_denial_reasons` one row per plan and reason. `fct_denials` applies CARC attribution from `seeds/denial_rules.csv` — adding a new denial rule requires one CSV row, no SQL changes. `fct_rwe_cohort` identifies the T2D+CKD cohort by joining `seeds/condition_codes.csv` against OMOP condition records — adding a new cohort definition requires adding rows to the seed, not editing model SQL. Both rule seeds externalize clinical knowledge from transformation logic.
+`fct_issuer_denials` holds one row per insurer and `fct_denial_reasons` one row per plan and reason. `fct_denials` applies CARC attribution from `seeds/denial_rules.csv` — a new denial rule is one CSV row (a new code also goes in the `accepted_values` test). `fct_rwe_cohort` identifies the T2D+CKD cohort by joining `seeds/condition_codes.csv` against OMOP condition records — adding a new cohort definition requires adding rows to the seed, not editing model SQL. Both rule seeds externalize clinical knowledge from transformation logic.
 
 ### dbt tests
 
-89 tests across 15 models: `not_null`, `unique`, `accepted_values`, `relationships`, plus three SQL tests that pin the published totals and hold denied at or below received. Every primary key, every foreign key, every categorical field is tested. The `accepted_values` test on `carc_code` (`'197'`, `'96'`, `'16'`) and `denial_type` (`'systematic'`, `'random'`) ensures CARC attribution logic never silently produces invalid output.
+89 tests across 15 models: `not_null`, `unique`, `accepted_values`, `relationships`, plus three SQL tests that pin the published totals and hold denied at or below received. Every single-column primary key is tested for nulls and duplicates. The `accepted_values` test on `carc_code` (`'197'`, `'96'`, `'16'`) and `denial_type` (`'systematic'`, `'random'`) ensures CARC attribution logic never silently produces invalid output.
 
 ## FHIR Resource Mapping
 
@@ -48,7 +48,7 @@ Pydantic v2 validation runs at the FHIR parser boundary before any data reaches 
 | Decision | Why |
 |---|---|
 | **OMOP CDM** | FDA/NIH/OHDSI standard — the RWE methodology reproduces against any OMOP dataset, not just this pipeline |
-| **Seed-based CARC attribution** | Synthea emits FHIR, not X12 835 remittances — attribution rules live in a seed CSV; a real 835 feed replaces the seed, mart SQL unchanged |
+| **Seed-based CARC attribution** | Synthea emits FHIR, not X12 835 remittances — attribution rules live in a seed CSV; a real 835 feed carries its own codes and would replace this rules step |
 | **Externalized condition codes** | A new RWE cohort is a seed row, not a model rewrite — clinical knowledge stays out of SQL |
 | **Pydantic at the parser boundary** | A malformed resource is rejected and logged at parse time, so it never reaches the marts |
 | **`TRANSFORMER` role** | Least-privilege — dbt never touches `ACCOUNTADMIN`; the required pattern in HIPAA-adjacent environments |
