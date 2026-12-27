@@ -72,12 +72,6 @@ load-snowflake:
 run-snowflake: load-snowflake dbt-snowflake
 	@echo "Full pipeline run complete (Snowflake)."
 
-# ── Vocab load ───────────────────────────────────────────────────
-.PHONY: vocab
-vocab:
-	@echo "Loading OHDSI vocabulary into Snowflake REFERENCE schema..."
-	python scripts/load_vocabulary.py
-
 # ── Tests + CI ───────────────────────────────────────────────────
 .PHONY: test
 test:
