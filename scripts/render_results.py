@@ -48,11 +48,6 @@ def box(ax, x, y, w, h, edge, title, lines, title_size=32):
             ha="center", va="center", linespacing=1.4)
 
 
-def heading(ax, x, title, subtitle):
-    ax.text(x, 42, title, color="white", fontsize=23, fontweight="bold", va="center")
-    ax.text(x, 82, subtitle, color=MUTED, fontsize=13.5, va="center")
-
-
 def save(fig, name):
     fig.savefig(ROOT / "docs" / name, facecolor=BG)
     plt.close(fig)
@@ -106,7 +101,6 @@ def main():
         "from mart.fct_denial_reasons group by 1").fetchall()
     total = sum(count for _, count in reasons)
     claims, rate = f"{received / 1e6:.0f}M", f"{denied / received:.1%}"
-    source = "Source: CMS Transparency in Coverage, plan year 2027 file, individual medical plans, in-network"
 
     percents = {reason: round(100 * count / total, 1) for reason, count in reasons}
     top = sorted((row for row in percents.items() if row[0] != "other"), key=lambda row: -row[1])[:3]
@@ -119,20 +113,6 @@ def main():
           [(*REASONS[reason], percent) for reason, percent in top],
           "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reasons; "
           f"{percents['other']:.1f}% were \"Other\".")
-
-    fig, ax = canvas(1280, 470)
-    heading(ax, 60, "Denied: from public file to tested number", "Every step can be rerun from the repo")
-    steps = [(BLUE, "1  Extract", ["CMS public use file", "pinned by SHA-256", "3,717 plans"]),
-             (GREEN, "2  Type", ["dbt staging", "suppressed cells", "become null"]),
-             (AMBER, "3  Fix the grain", ["one row per insurer", f"{naive / 1e9:.0f}B down to {claims}"]),
-             (VERMILION, "4  Prove", ["89 dbt tests", "published totals", "pinned in CI"])]
-    for i, (color, title, lines) in enumerate(steps):
-        box(ax, 60 + i * 306, 140, 260, 250, color, title, lines, title_size=17)
-        if i < 3:
-            ax.annotate("", xy=(360 + i * 306, 265), xytext=(326 + i * 306, 265),
-                        arrowprops={"arrowstyle": "-|>", "color": MUTED, "lw": 2})
-    ax.text(60, 435, source, color=MUTED, fontsize=11.5)
-    save(fig, "pipeline_flow.png")
 
     fig, ax = canvas(1280, 640)
     ax.text(60, 75, "Denied", color="white", fontsize=46, fontweight="bold", va="center")

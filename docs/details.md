@@ -10,7 +10,7 @@ Supporting detail for the [main README](../README.md).
 | Claims data | Synthea 3.x (Java) | Generated HL7 FHIR R4 test population — no real PHI |
 | Ingestion | Python 3.13 + Pydantic v2 | HL7 FHIR R4 parser, OMOP mapping, field selection |
 | Storage | Snowflake | RAW, STAGING, MART schemas; TRANSFORMER role |
-| Transformation | dbt 1.12 + dbt-snowflake (CI builds on dbt 1.10) | 15 models, 3 seeds, 89 tests |
+| Transformation | dbt 1.12 + dbt-snowflake (CI installs the same pinned version) | 15 models, 3 seeds, 89 tests |
 | Orchestration | Dagster 1.13 | Multi-asset pipeline, full dependency graph |
 | CI | GitHub Actions (SHA-pinned) | lint (flake8 + bandit + pip-audit), pytest, dbt build |
 | Dev adapter | dbt-duckdb | Zero-cost local dev and CI — no Snowflake credits in CI |
