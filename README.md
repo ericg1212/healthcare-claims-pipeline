@@ -28,11 +28,11 @@ flowchart TB
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
     G["CMS public use file<br/>real denial data"] --> H["SHA-256 gate<br/>stops if file changed"] --> Z[("dbt seed, 3,717 plans<br/>versioned in Git")]
     A["Synthea FHIR R4<br/>generated test claims"] --> B["Python parser<br/>FHIR to OMOP standard"] --> C[("Snowflake RAW, 7 tables<br/>patient-level claims")]
-    Z --> S["dbt staging, 8 views<br/>Dagster runs the build"]
+    Z --> S["dbt staging, 8 views<br/>two paths, never mixed"]
     C --> S
     S --> K["<b>One row per insurer</b><br/>54.4B down to 534M"] --> T{{"89 dbt tests<br/>published totals pinned"}}
     S --> D["Claim marts<br/>denials + patient cohort"] --> T
-    T --> R["<b>15.7% denied</b><br/>135 insurers"]
+    T --> R["<b>15.7% denied</b><br/>CMS data only, 135 insurers"]
 
     class G,A src
     class B,C,Z,S,D proc
@@ -43,11 +43,11 @@ flowchart TB
 
 ### How it works
 
-**Denied turns CMS's [Transparency in Coverage file](https://www.cms.gov/marketplace/resources/data/public-use-files) into denial rates and reasons you can check.** `scripts/extract_cms_denials.py` downloads the plan year 2027 file, verifies its SHA-256 and writes a 3,717-plan seed. dbt types it, collapses it to one row per insurer, and tests every published number.
+**Denied turns CMS's [Transparency in Coverage file](https://www.cms.gov/marketplace/resources/data/public-use-files) into denial rates and reasons you can check.** `scripts/extract_cms_denials.py` downloads the plan year 2027 file, verifies its SHA-256 and writes a 3,717-plan seed. dbt types it, collapses it to one row per insurer, and pins the published totals with tests.
 
-A second path runs patient-level claims: a FHIR R4 parser maps generated Synthea records to OMOP, and a rules seed assigns denial codes. It is built so a real remittance (835) feed can replace the seed with the mart SQL unchanged.
+A second path runs patient-level claims: a FHIR R4 parser maps generated Synthea records to OMOP, and a rules seed assigns denial codes. The rules stand in for the denial codes a real remittance (835) feed would carry on each claim. None of this path feeds the CMS numbers below.
 
-Both run on a laptop against DuckDB, with no cloud account.
+Both run on a laptop against DuckDB with no cloud account; there the second path uses a small sample.
 
 ---
 
@@ -89,7 +89,7 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 
 **Insight:** referral and eligibility can be checked before a claim is sent, and together they are 18.9% of reported reasons, about three times medical necessity.
 
-**Scope:** individual-market medical plans on HealthCare.gov exchanges, self-reported by insurers. Reasons are reported per plan and a claim can carry several, so shares are of reasons, not claims. One insurer reports a 96% denial rate; without it the overall rate is 15.6%.
+**Scope:** individual-market medical plans on HealthCare.gov exchanges, self-reported by insurers. An insurer is one CMS issuer ID, so a company with several IDs counts more than once (135 IDs, 112 company names). Another 17 issuer IDs in the file have no usable claim counts and are left out. Counts that CMS masks are also left out. Reasons are reported per plan and a claim can carry several, so shares are of reasons, not claims. One insurer reports a 96% denial rate; without it the overall rate is 15.6%.
 
 ---
 
@@ -97,10 +97,10 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 
 | Decision | Why |
 |---|---|
-| **SHA-256 pin on the CMS file** | A silent republish stops the build instead of moving a published number; the trade-off is a manual update each year |
+| **SHA-256 pin on the CMS file** | A silent republish stops the extract instead of moving a published number; the trade-off is a manual update each year |
 | **Markers become null, not zero** | CMS writes `**` for small cells and `N/A` for new insurers; zero would understate denials |
 | **CMS file as a dbt seed** | 460 KB and yearly, so version control beats a load job; a daily feed would go to RAW |
-| **DuckDB for dev + CI** | Identical SQL dialect locally and in GitHub Actions at zero cost — no Snowflake credits in CI |
+| **DuckDB for dev + CI** | The same dbt models build locally and in GitHub Actions at zero cost — no Snowflake credits in CI |
 | **Dagster over Airflow** | Software-defined assets describe data lineage, not just execution order — asset-level re-runs, native lineage graph |
 
 ---
