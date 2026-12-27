@@ -25,16 +25,15 @@ flowchart TB
     classDef gate fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
     classDef key fill:#E69F00,stroke:#E69F00,stroke-width:2px,color:#0F1B2D
     classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
-    classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    G["<b>Real CMS data</b><br/>denial counts by plan"] --> H["File check<br/>stops if file changed"] --> Z[("dbt seed<br/>3,717 plans")] --> K["<b>One row per insurer</b><br/>54.4B down to 534M"] --> R["<b>15.7% denied</b><br/>135 insurers"]
-    A["<b>Generated claims</b><br/>Synthea FHIR R4"] --> B["Python parser<br/>FHIR to OMOP"] --> C[("Snowflake RAW<br/>7 tables")] --> D["Denial rules<br/>assign a reason code"] --> E["<b>Claim marts</b><br/>denials + patient cohort"]
-    R & E --> T{{"89 dbt tests<br/>cover both paths"}}
+    A1["<b>1. Source</b><br/>Real CMS file<br/>totals by plan"] --> A2["<b>2. Check</b><br/>Stop if the file<br/>has changed"] --> A3[("<b>3. Load</b><br/>dbt seed<br/>3,717 plans")] --> A4["<b>4. Count once</b><br/>One row per insurer<br/>54.4B down to 534M"] --> A5["<b>5. Result</b><br/>15.7% denied<br/>135 insurers"]
+    B1["<b>1. Source</b><br/>Generated claims<br/>Synthea FHIR"] --> B2["<b>2. Check</b><br/>Stop if over 1%<br/>is unreadable"] --> B3[("<b>3. Load</b><br/>Snowflake RAW<br/>7 tables")] --> B4["<b>4. Count once</b><br/>One row per denied claim<br/>with a reason code"] --> B5["<b>5. Result</b><br/>Claim tables<br/>ready to query"]
+    A5 & B5 --> T{{"<b>6. Test</b><br/>89 dbt tests cover both paths"}}
 
-    class G,A src
-    class B,C,Z,D proc
-    class H,T gate
-    class K key
-    class R,E out
+    class A1,B1 src
+    class A2,B2,T gate
+    class A3,B3 proc
+    class A4,B4 key
+    class A5,B5 out
 ```
 
 ### How it works
