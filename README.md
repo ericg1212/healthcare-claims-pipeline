@@ -18,7 +18,7 @@
 ## Architecture
 
 ```mermaid
-%%{init: {"theme":"base","fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","flowchart":{"curve":"linear","nodeSpacing":22,"rankSpacing":30,"padding":8,"diagramPadding":4,"wrappingWidth":300},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","flowchart":{"curve":"linear","nodeSpacing":22,"rankSpacing":30,"padding":8,"diagramPadding":20,"wrappingWidth":300},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
 flowchart TB
     classDef src fill:#16263D,stroke:#4A8FC2,stroke-width:2px,color:#E8EEF6
     classDef proc fill:#16263D,stroke:#34997C,stroke-width:2px,color:#E8EEF6
@@ -27,12 +27,11 @@ flowchart TB
     classDef out fill:#16263D,stroke:#B56B4C,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
     CMS["<b>CMS public file</b><br/>3,717 plans, 135 insurers, 29 states"] --> PY["<b>Python extract</b><br/>stops if the file has changed"]
-    PY --> STG[("<b>dbt staging on DuckDB</b><br/>13 counts typed, missing never becomes zero")]
+    PY --> STG[("<b>dbt staging</b><br/>not reported stays blank")]
     STG --> ONE["<b>Count each total once</b><br/>102x overcount removed: 54.4B becomes 534M"]
-    ONE --> T{{"<b>89 dbt tests</b><br/>if a published total moves, the build fails"}}
+    ONE --> T{{"<b>89 dbt tests</b><br/>a wrong total stops the build"}}
     T --> RATE["<b>How many: 15.7% denied</b><br/>83.9M of 534M claims"]
-    T --> WHY["<b>Why: denial reasons, ranked</b><br/>as reported by insurers"]
-
+    T --> WHY["<b>Why: ranked reasons</b><br/>&nbsp;&nbsp;&nbsp;as reported by insurers&nbsp;&nbsp;&nbsp;"]
     class CMS src
     class PY,STG proc
     class ONE key
