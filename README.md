@@ -31,7 +31,7 @@ flowchart TB
     STG --> ONE["<b>Count each total once</b><br/>102x overcount removed: 54.4B becomes 534M"]
     ONE --> T{{"<b>89 dbt tests</b><br/>a wrong total stops the build"}}
     T --> RATE["<b>How many: 15.7% denied</b><br/>83.9M of 534M claims"]
-    T --> WHY["<b>Why: ranked reasons</b><br/>&nbsp;&nbsp;&nbsp;as reported by insurers&nbsp;&nbsp;&nbsp;"]
+    T --> WHY["<b>Why: ranked reasons</b><br/>&nbsp;&nbsp;&nbsp;as reported by insurers&nbsp;&nbsp;&nbsp;&zwnj;"]
     class CMS src
     class PY,STG proc
     class ONE key
