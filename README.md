@@ -17,7 +17,28 @@
 
 ## Architecture
 
-![Denied in five steps: CMS denials file, 3,717 plans; load, typed and cleaned in dbt on DuckDB; count once, one row per insurer, 102x overcount removed; result, 15.7% denial rate, 83.9M of 534M claims; test, 89 dbt tests. Why it matters: referral and eligibility are 19% of reported reasons and can be checked before a claim is sent.](docs/denied_diagram.png)
+```mermaid
+%%{init: {"theme":"base","fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","flowchart":{"curve":"linear","nodeSpacing":22,"rankSpacing":30,"padding":8,"diagramPadding":4,"wrappingWidth":300},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
+flowchart TB
+    classDef src fill:#16263D,stroke:#4A8FC2,stroke-width:2px,color:#E8EEF6
+    classDef proc fill:#16263D,stroke:#34997C,stroke-width:2px,color:#E8EEF6
+    classDef gate fill:#16263D,stroke:#B9853A,stroke-width:2px,color:#E8EEF6
+    classDef key fill:#92631E,stroke:#92631E,stroke-width:2px,color:#FFFFFF
+    classDef out fill:#16263D,stroke:#B56B4C,stroke-width:2px,color:#E8EEF6
+    classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
+    CMS["CMS denials file<br/>3,717 plans"] --> STG[("dbt staging<br/>missing never becomes zero")]
+    STG --> ONE["<b>Count each insurer once</b><br/>54.4B claims becomes 534M"]
+    STG --> RSN["Split by denial reason<br/>one row per plan and reason"]
+    ONE --> RATE["15.7% denied<br/>83.9M of 534M claims"]
+    RSN --> WHY["19% referral or eligibility<br/>checkable before sending"]
+    RATE & WHY --> T{{"<b>89 dbt tests</b><br/>if a total moves, the build fails"}}
+
+    class CMS src
+    class STG,RSN proc
+    class ONE key
+    class RATE,WHY out
+    class T gate
+```
 
 ### How it works
 
