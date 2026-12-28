@@ -25,16 +25,15 @@ flowchart TB
     classDef gate fill:#16263D,stroke:#E69F00,stroke-width:2px,color:#E8EEF6
     classDef key fill:#E69F00,stroke:#E69F00,stroke-width:2px,color:#0F1B2D
     classDef out fill:#16263D,stroke:#D55E00,stroke-width:2px,color:#E8EEF6
-    classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    G["<b>Real CMS data</b><br/>denial counts by plan"] --> H["File check<br/>stops if file changed"] --> Z[("dbt seed<br/>3,717 plans")] --> K["<b>One row per insurer</b><br/>54.4B down to 534M"] --> R["<b>15.7% denied</b><br/>135 insurers"]
-    A["<b>Generated claims</b><br/>Synthea FHIR R4"] --> B["Python parser<br/>FHIR to OMOP"] --> C[("Snowflake RAW<br/>7 tables")] --> D["Denial rules<br/>assign a reason code"] --> E["<b>Claim marts</b><br/>denials + patient cohort"]
-    R & E --> T{{"89 dbt tests<br/>cover both paths"}}
+    A1["<b>1. Source</b><br/>Real CMS file"] --> A2[("<b>2. Load</b><br/>3,717 plans in dbt")] --> A3["<b>3. Count once</b><br/>One row per insurer"] --> A4["<b>4. Result</b><br/>534M claims, 15.7% denied"]
+    B1["<b>1. Source</b><br/>Generated claims"] --> B2[("<b>2. Load</b><br/>7 tables in Snowflake")] --> B3["<b>3. Count once</b><br/>One row per denied claim"] --> B4["<b>4. Result</b><br/>Every denial has a reason"]
+    A4 & B4 --> T{{"<b>5. Test</b><br/>89 dbt tests cover both paths"}}
 
-    class G,A src
-    class B,C,Z,D proc
-    class H,T gate
-    class K key
-    class R,E out
+    class A1,B1 src
+    class T gate
+    class A2,B2 proc
+    class A3,B3 key
+    class A4,B4 out
 ```
 
 ### How it works
