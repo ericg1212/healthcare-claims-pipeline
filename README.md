@@ -26,18 +26,17 @@ flowchart TB
     classDef key fill:#92631E,stroke:#92631E,stroke-width:2px,color:#FFFFFF
     classDef out fill:#16263D,stroke:#B56B4C,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    CMS["CMS denials file<br/>3,717 plans"] --> STG[("dbt staging<br/>missing never becomes zero")]
-    STG --> ONE["<b>Count each insurer once</b><br/>54.4B claims becomes 534M"]
-    STG --> RSN["Split by denial reason<br/>one row per plan and reason"]
-    ONE --> RATE["15.7% denied<br/>83.9M of 534M claims"]
-    RSN --> WHY["19% referral or eligibility<br/>checkable before sending"]
-    RATE & WHY --> T{{"<b>89 dbt tests</b><br/>if a total moves, the build fails"}}
+    CMS["CMS denials file<br/>3,717 plans, 135 insurers"] --> STG[("dbt staging<br/>missing never becomes zero")]
+    STG --> ONE["<b>Count each total once</b><br/>54.4B claims becomes 534M"]
+    ONE --> T{{"<b>89 dbt tests</b><br/>if a total moves, the build fails"}}
+    T --> RATE["<b>How many: 15.7% denied</b><br/>83.9M of 534M claims"]
+    T --> WHY["<b>Why: ranked denial reasons</b><br/>as reported by insurers"]
 
     class CMS src
-    class STG,RSN proc
+    class STG proc
     class ONE key
-    class RATE,WHY out
     class T gate
+    class RATE,WHY out
 ```
 
 ### How it works
