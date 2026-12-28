@@ -17,24 +17,7 @@
 
 ## Architecture
 
-```mermaid
-%%{init: {"theme":"base","fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","flowchart":{"curve":"linear","nodeSpacing":22,"rankSpacing":30,"padding":8,"diagramPadding":4,"wrappingWidth":300},"themeVariables":{"fontFamily":"Segoe UI, Helvetica, Arial, sans-serif","fontSize":"13px","textColor":"#E8EEF6","primaryTextColor":"#E8EEF6","lineColor":"#8FA3BF","edgeLabelBackground":"#16263D","clusterBkg":"#0F1B2D","clusterBorder":"#33475F","titleColor":"#E8EEF6"}}}%%
-flowchart TB
-    classDef src fill:#16263D,stroke:#4A8FC2,stroke-width:2px,color:#E8EEF6
-    classDef proc fill:#16263D,stroke:#34997C,stroke-width:2px,color:#E8EEF6
-    classDef gate fill:#16263D,stroke:#B9853A,stroke-width:2px,color:#E8EEF6
-    classDef key fill:#92631E,stroke:#92631E,stroke-width:2px,color:#FFFFFF
-    classDef out fill:#16263D,stroke:#B56B4C,stroke-width:2px,color:#E8EEF6
-    A1["<b>1. Source</b><br/>Real CMS file"] --> A2[("<b>2. Load</b><br/>3,717 plans in dbt")] --> A3["<b>3. Count once</b><br/>One row per insurer"] --> A4["<b>4. Result</b><br/>534M claims, 15.7% denied"]
-    B1["<b>1. Source</b><br/>Generated claims"] --> B2[("<b>2. Load</b><br/>7 tables in Snowflake")] --> B3["<b>3. Count once</b><br/>One row per denied claim"] --> B4["<b>4. Result</b><br/>Every denial has a reason"]
-    A4 & B4 --> T{{"<b>5. Test</b><br/>89 dbt tests cover both paths"}}
-
-    class A1,B1 src
-    class T gate
-    class A2,B2 proc
-    class A3,B3 key
-    class A4,B4 out
-```
+![Denied in five steps: CMS denials file, 3,717 plans; load, typed and cleaned in dbt on DuckDB; count once, one row per insurer, 102x overcount removed; result, 15.7% denial rate, 83.9M of 534M claims; test, 89 dbt tests. Why it matters: referral and eligibility are 19% of reported reasons and can be checked before a claim is sent.](docs/denied_diagram.png)
 
 ### How it works
 
@@ -82,7 +65,7 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 
 "Other" is CMS's catch-all: any reason not listed in another category. One insurer, Blue Cross Blue Shield of Texas, reports 30% of it.
 
-**Insight:** referral and eligibility can be checked before a claim is sent, and together they are 18.9% of reported reasons, about three times medical necessity.
+**Insight:** referral and eligibility can be checked before a claim is sent, and together they are 19% of reported reasons, about three times medical necessity.
 
 **Scope:** individual-market medical plans on HealthCare.gov exchanges, self-reported by insurers. An insurer is one CMS issuer ID, so a company with several IDs counts more than once (135 IDs, 112 company names). Another 17 issuer IDs in the file have no usable claim counts and are left out. Counts that CMS masks are also left out. Reasons are reported per plan and a claim can carry several, so shares are of reasons, not claims. One insurer reports a 96% denial rate; without it the overall rate is 15.6%.
 
