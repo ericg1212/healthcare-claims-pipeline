@@ -26,14 +26,15 @@ flowchart TB
     classDef key fill:#92631E,stroke:#92631E,stroke-width:2px,color:#FFFFFF
     classDef out fill:#16263D,stroke:#B56B4C,stroke-width:2px,color:#E8EEF6
     classDef orch fill:#16263D,stroke:#8FA3BF,stroke-width:1.5px,stroke-dasharray:4 3,color:#E8EEF6
-    CMS["CMS denials file<br/>3,717 plans, 135 insurers"] --> STG[("dbt staging<br/>missing never becomes zero")]
-    STG --> ONE["<b>Count each total once</b><br/>54.4B claims becomes 534M"]
-    ONE --> T{{"<b>89 dbt tests</b><br/>if a total moves, the build fails"}}
+    CMS["<b>CMS public file</b><br/>3,717 plans, 135 insurers, 29 states"] --> PY["<b>Python extract</b><br/>stops if the file has changed"]
+    PY --> STG[("<b>dbt staging on DuckDB</b><br/>13 counts typed, missing never becomes zero")]
+    STG --> ONE["<b>Count each total once</b><br/>102x overcount removed: 54.4B becomes 534M"]
+    ONE --> T{{"<b>89 dbt tests</b><br/>if a published total moves, the build fails"}}
     T --> RATE["<b>How many: 15.7% denied</b><br/>83.9M of 534M claims"]
-    T --> WHY["<b>Why: ranked denial reasons</b><br/>as reported by insurers"]
+    T --> WHY["<b>Why: denial reasons, ranked</b><br/>as reported by insurers"]
 
     class CMS src
-    class STG proc
+    class PY,STG proc
     class ONE key
     class T gate
     class RATE,WHY out
