@@ -17,7 +17,7 @@ ROOT = Path(__file__).parent.parent
 BG, CARD, TEXT, MUTED = "#0F1A2B", "#16263D", "#E8EEF6", "#8FA3BF"
 BLUE, GREEN, AMBER, VERMILION = "#56B4E9", "#009E73", "#E69F00", "#D55E00"
 PANEL_BG, PANEL_TEXT, PANEL_MUTED = "#0F1B2D", "#FFFFFF", "#B4C2D9"
-PANEL_COLORS = ((BLUE, PANEL_BG), (GREEN, PANEL_BG), (AMBER, PANEL_BG))  # fill, text on it
+PANEL_COLORS = (("#2E6A96", PANEL_TEXT), ("#1E705C", PANEL_TEXT), ("#92631E", PANEL_TEXT))  # fill, text on it
 PANEL_BAR = "#DCE6F2"  # one color for every bar, so no bar reads as matching a box
 REASONS = {
     "administrative": ("Administrative", "paperwork problem"),
@@ -108,7 +108,7 @@ def main():
           "CMS repeats each insurer's totals on every plan row. Denied counts each insurer once.",
           [(f"{naive / received:.0f}x", "overcount removed", f"{naive / 1e9:.1f}B claims down to {claims}"),
            (claims, "claims, true count", f"{issuers} insurers, {states} states"),
-           (f"{denied / 1e6:.1f}M", "claims denied", f"{rate} of all claims")],
+           (rate, "of claims denied", f"{denied / 1e6:.1f}M of {claims}")],
           "With the count fixed: the top 3 named denial reasons",
           [(*REASONS[reason], percent) for reason, percent in top],
           "Source: CMS Transparency in Coverage, plan year 2027, in-network. Share of all reasons; "
