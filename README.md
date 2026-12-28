@@ -17,7 +17,7 @@
 
 ## Architecture
 
-![Denied in five steps: CMS denials file, 3,717 plans; load, typed and cleaned in dbt on DuckDB; count once, one row per insurer, 102x overcount removed; result, 15.7% denial rate, 83.9M of 534M claims; test, 89 dbt tests. Why it matters: referral and eligibility are 18.9% of reported reasons and can be checked before a claim is sent.](docs/denied_diagram.png)
+![Denied in five steps: CMS denials file, 3,717 plans; load, typed and cleaned in dbt on DuckDB; count once, one row per insurer, 102x overcount removed; result, 15.7% denial rate, 83.9M of 534M claims; test, 89 dbt tests. Why it matters: referral and eligibility are 19% of reported reasons and can be checked before a claim is sent.](docs/denied_diagram.png)
 
 ### How it works
 
@@ -65,7 +65,7 @@ The file has one row per plan, but an insurer's totals repeat on every plan it s
 
 "Other" is CMS's catch-all: any reason not listed in another category. One insurer, Blue Cross Blue Shield of Texas, reports 30% of it.
 
-**Insight:** referral and eligibility can be checked before a claim is sent, and together they are 18.9% of reported reasons, about three times medical necessity.
+**Insight:** referral and eligibility can be checked before a claim is sent, and together they are 19% of reported reasons, about three times medical necessity.
 
 **Scope:** individual-market medical plans on HealthCare.gov exchanges, self-reported by insurers. An insurer is one CMS issuer ID, so a company with several IDs counts more than once (135 IDs, 112 company names). Another 17 issuer IDs in the file have no usable claim counts and are left out. Counts that CMS masks are also left out. Reasons are reported per plan and a claim can carry several, so shares are of reasons, not claims. One insurer reports a 96% denial rate; without it the overall rate is 15.6%.
 
